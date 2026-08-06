@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Bell, Lock, CircleHelp, Moon, X, Loader2 } from 'lucide-react';
 import { useOutletContext } from 'react-router-dom';
+import API_URL from '../../utils/api';
 
 export default function Settings() {
   const { isDarkMode, setIsDarkMode } = useOutletContext();
@@ -23,7 +24,7 @@ export default function Settings() {
     setLoading(true);
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('http://localhost:3000/api/users/me/password', {
+      const response = await fetch(`${API_URL}/api/users/me/password`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

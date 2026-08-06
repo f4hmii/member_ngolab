@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Outlet, NavLink } from 'react-router-dom';
 import { LayoutDashboard, UtensilsCrossed, Gift, Users, LogOut, ListOrdered, Wallet, Clock, ChevronLeft, Menu, Settings, X, Ticket } from 'lucide-react';
+import API_URL from '../utils/api';
 
 function LiveClock() {
   const [time, setTime] = useState(new Date());
@@ -42,7 +43,7 @@ export default function AdminLayout({ logout }) {
   // Fetch current WA number when modal opens
   useEffect(() => {
     if (showSettingsModal) {
-      fetch('http://localhost:3000/api/users/me', {
+      fetch(`${API_URL}/api/users/me`, {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
       })
       .then(res => res.json())
@@ -61,7 +62,7 @@ export default function AdminLayout({ logout }) {
       
       // Update WA Number
       if (newWaNumber) {
-        const resProfile = await fetch('http://localhost:3000/api/users/me/profile', {
+        const resProfile = await fetch(`${API_URL}/api/users/me/profile`, {
           method: 'PUT',
           headers: {
             'Authorization': `Bearer ${token}`,
@@ -79,7 +80,7 @@ export default function AdminLayout({ logout }) {
 
       // Update Password
       if (newPassword) {
-        const resPass = await fetch('http://localhost:3000/api/users/me/password', {
+        const resPass = await fetch(`${API_URL}/api/users/me/password`, {
           method: 'POST',
           headers: {
             'Authorization': `Bearer ${token}`,
@@ -124,7 +125,10 @@ export default function AdminLayout({ logout }) {
       }}>
         <div style={{ marginBottom: '2rem', display: 'flex', alignItems: 'center', justifyContent: isSidebarOpen ? 'space-between' : 'center' }}>
           {isSidebarOpen && (
-            <img src="/images/logo/logo.png" alt="Ngolab Logo" style={{ height: '40px', objectFit: 'contain' }} />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <img src="/images/logo/logo.png" alt="Ngolab Logo" style={{ height: '35px', objectFit: 'contain', alignSelf: 'flex-start' }} />
+              <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--primary-color)', letterSpacing: '0.05em', textTransform: 'uppercase' }}>Panel Admin</span>
+            </div>
           )}
           <button onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="btn btn-secondary" style={{ padding: '0.5rem', border: 'none', background: 'transparent' }}>
             {isSidebarOpen ? <ChevronLeft size={24} /> : <Menu size={24} />}

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Ticket, Loader2, Search, CheckCircle } from 'lucide-react';
+import API_URL from '../../utils/api';
 
 export default function VoucherManagement() {
   const [vouchers, setVouchers] = useState([]);
@@ -10,7 +11,7 @@ export default function VoucherManagement() {
   const fetchVouchers = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('http://localhost:3000/api/admin/vouchers', {
+      const response = await fetch(`${API_URL}/api/admin/vouchers`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data = await response.json();
@@ -33,7 +34,7 @@ export default function VoucherManagement() {
     setIsSubmitting(true);
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:3000/api/admin/vouchers/${id}/use`, {
+      const res = await fetch(`${API_URL}/api/admin/vouchers/${id}/use`, {
         method: 'PUT',
         headers: { 'Authorization': `Bearer ${token}` }
       });

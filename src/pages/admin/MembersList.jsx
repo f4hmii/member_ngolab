@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Users, Search, PlusCircle, MinusCircle } from 'lucide-react';
+import API_URL from '../../utils/api';
 
 export default function MembersList() {
   const [members, setMembers] = useState([]);
@@ -10,7 +11,7 @@ export default function MembersList() {
     const fetchMembers = async () => {
       try {
         const token = localStorage.getItem('token');
-        const res = await fetch('http://localhost:3000/api/admin/users', {
+        const res = await fetch(`${API_URL}/api/admin/users`, {
           headers: { 'Authorization': `Bearer ${token}` }
         });
         const data = await res.json();
@@ -30,7 +31,7 @@ export default function MembersList() {
 
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:3000/api/admin/users/${id}/points`, {
+      const res = await fetch(`${API_URL}/api/admin/users/${id}/points`, {
         method: 'PUT',
         headers: { 
           'Authorization': `Bearer ${token}`,
@@ -40,7 +41,7 @@ export default function MembersList() {
       });
       if (res.ok) {
         // Refresh data
-        const res2 = await fetch('http://localhost:3000/api/admin/users', {
+        const res2 = await fetch(`${API_URL}/api/admin/users`, {
           headers: { 'Authorization': `Bearer ${token}` }
         });
         const data = await res2.json();
@@ -59,7 +60,7 @@ export default function MembersList() {
 
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:3000/api/admin/users/${id}/points`, {
+      const res = await fetch(`${API_URL}/api/admin/users/${id}/points`, {
         method: 'PUT',
         headers: { 
           'Authorization': `Bearer ${token}`,
@@ -69,7 +70,7 @@ export default function MembersList() {
       });
       if (res.ok) {
         // Refresh data
-        const res2 = await fetch('http://localhost:3000/api/admin/users', {
+        const res2 = await fetch(`${API_URL}/api/admin/users`, {
           headers: { 'Authorization': `Bearer ${token}` }
         });
         const data = await res2.json();

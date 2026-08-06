@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Phone, Lock, User, ArrowRight, Star, Coffee, Gift, AlertCircle, CheckCircle2 } from 'lucide-react';
+import API_URL from '../utils/api';
 
 export default function Register() {
   const [name, setName] = useState('');
@@ -23,7 +24,7 @@ export default function Register() {
     setSuccess('');
 
     try {
-      const response = await fetch('http://localhost:3000/api/auth/register', {
+      const response = await fetch(`${API_URL}/api/auth/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ wa_number: waNumber, name, password })

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Clock, CheckCircle, XCircle, CreditCard } from 'lucide-react';
+import API_URL from '../../utils/api';
 
 export default function OrderHistory() {
   const [orders, setOrders] = useState([]);
@@ -10,7 +11,7 @@ export default function OrderHistory() {
     const fetchHistory = async () => {
       try {
         const token = localStorage.getItem('token');
-        const res = await fetch('http://localhost:3000/api/orders', {
+        const res = await fetch(`${API_URL}/api/orders`, {
           headers: { 'Authorization': `Bearer ${token}` }
         });
         const data = await res.json();
@@ -126,7 +127,7 @@ export default function OrderHistory() {
                         const token = localStorage.getItem('token');
                         
                         try {
-                          const res = await fetch(`http://localhost:3000/api/orders/${order.id}/payment`, {
+                          const res = await fetch(`${API_URL}/api/orders/${order.id}/payment`, {
                             method: 'PUT',
                             headers: { 'Authorization': `Bearer ${token}` },
                             body: formData

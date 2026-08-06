@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { ChevronRight, User, Settings, LogOut, Clock, CheckCircle, XCircle, CreditCard, ArrowRight, Coins } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import API_URL from '../../utils/api';
 
 export default function MemberDashboard({ user, logout }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -14,7 +15,7 @@ export default function MemberDashboard({ user, logout }) {
     const fetchHistory = async () => {
       try {
         const token = localStorage.getItem('token');
-        const res = await fetch('http://localhost:3000/api/orders', {
+        const res = await fetch(`${API_URL}/api/orders`, {
           headers: { 'Authorization': `Bearer ${token}` }
         });
         const data = await res.json();
@@ -22,7 +23,7 @@ export default function MemberDashboard({ user, logout }) {
         setRecentOrders(data.slice(0, 3));
 
         // Cek ketersediaan menu baru yang belum dipesan
-        const menusRes = await fetch('http://localhost:3000/api/menus');
+        const menusRes = await fetch(`${API_URL}/api/menus`);
         if (menusRes.ok) {
           const menusData = await menusRes.json();
           const activeBreakfast = menusData.filter(m => m.category === 'breakfast' || m.category === 'sarapan');
@@ -56,7 +57,7 @@ export default function MemberDashboard({ user, logout }) {
     const fetchLatestUser = async () => {
       try {
         const token = localStorage.getItem('token');
-        const res = await fetch('http://localhost:3000/api/users/me', {
+        const res = await fetch(`${API_URL}/api/users/me`, {
           headers: { 'Authorization': `Bearer ${token}` }
         });
         const data = await res.json();
@@ -306,7 +307,7 @@ export default function MemberDashboard({ user, logout }) {
                           const token = localStorage.getItem('token');
                           
                           try {
-                            const res = await fetch(`http://localhost:3000/api/orders/${order.id}/payment`, {
+                            const res = await fetch(`${API_URL}/api/orders/${order.id}/payment`, {
                               method: 'PUT',
                               headers: { 'Authorization': `Bearer ${token}` },
                               body: formData

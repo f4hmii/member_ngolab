@@ -276,7 +276,7 @@ p {
   height: 60px;
   object-fit: contain;
   margin-bottom: 1.5rem;
-  filter: brightness(0) invert(1);
+  /* filter: brightness(0) invert(1); */
 }
 
 .auth-hero-title {

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Plus, Trash2, X, Upload, Edit, Power } from 'lucide-react';
+import { Plus, Trash2, X, Upload, Edit, Power, Image as ImageIcon } from 'lucide-react';
+import API_URL from '../../utils/api';
 
 export default function MenuManagement() {
   const [activeTab, setActiveTab] = useState('breakfast');
@@ -24,7 +25,7 @@ export default function MenuManagement() {
 
   const fetchMenus = async () => {
     try {
-      const response = await fetch('http://localhost:3000/api/admin/menus', {
+      const response = await fetch(`${API_URL}/api/admin/menus`, {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
       });
       const data = await response.json();
@@ -66,7 +67,7 @@ export default function MenuManagement() {
       date: menu.date ? menu.date.split('T')[0] : '',
       is_active: menu.is_active === 1 || menu.is_active === true,
       imgFile: null,
-      imgPreview: menu.image_url ? `http://localhost:3000${menu.image_url}` : ''
+      imgPreview: menu.image_url ? `${API_URL}${menu.image_url}` : ''
     });
     setShowAddModal(true);
   };
@@ -82,7 +83,7 @@ export default function MenuManagement() {
       submitData.append('date', menu.date ? menu.date.split('T')[0] : '');
       submitData.append('is_active', newStatus);
 
-      const response = await fetch(`http://localhost:3000/api/admin/menus/${menu.id}`, {
+      const response = await fetch(`${API_URL}/api/admin/menus/${menu.id}`, {
         method: 'PUT',
         headers: { 'Authorization': `Bearer ${token}` },
         body: submitData
@@ -110,7 +111,7 @@ export default function MenuManagement() {
     }
 
     try {
-      const url = editingMenuId ? `http://localhost:3000/api/admin/menus/${editingMenuId}` : 'http://localhost:3000/api/admin/menus';
+      const url = editingMenuId ? `${API_URL}/api/admin/menus/${editingMenuId}` : `${API_URL}/api/admin/menus`;
       const method = editingMenuId ? 'PUT' : 'POST';
 
       const response = await fetch(url, {
@@ -143,7 +144,7 @@ export default function MenuManagement() {
     const token = localStorage.getItem('token');
     
     try {
-      const response = await fetch(`http://localhost:3000/api/admin/menus/${id}`, {
+      const response = await fetch(`${API_URL}/api/admin/menus/${id}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`
@@ -206,11 +207,28 @@ export default function MenuManagement() {
                 border: '1px solid var(--surface-border)', borderRadius: 'var(--radius-md)',
                 background: 'var(--surface-color)'
               }}>
-                <img 
-                  src={menu.image_url ? `http://localhost:3000${menu.image_url}` : 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&q=80&w=300&h=300'} 
-                  alt={menu.name} 
-                  style={{ width: '80px', height: '80px', borderRadius: '8px', objectFit: 'cover' }} 
-                />
+                <div style={{ 
+                  width: '80px', 
+                  height: '80px', 
+                  borderRadius: '8px', 
+                  overflow: 'hidden', 
+                  flexShrink: 0,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  background: menu.image_url ? 'transparent' : 'rgba(0,0,0,0.03)',
+                  border: menu.image_url ? 'none' : '1px dashed var(--surface-border)'
+                }}>
+                  {menu.image_url ? (
+                    <img 
+                      src={`${API_URL}${menu.image_url}`} 
+                      alt={menu.name} 
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
+                    />
+                  ) : (
+                    <ImageIcon size={28} color="var(--text-muted)" style={{ opacity: 0.6 }} />
+                  )}
+                </div>
                 <div style={{ flex: 1, opacity: (menu.is_active === 1 || menu.is_active === true) ? 1 : 0.5 }}>
                   <h4 style={{ fontSize: '1.125rem', marginBottom: '0.25rem' }}>
                     {menu.name}

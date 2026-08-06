@@ -1,3 +1,4 @@
+require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const mysql = require('mysql2/promise');
@@ -6,10 +7,11 @@ const jwt = require('jsonwebtoken');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
+const sharp = require('sharp');
 
 const app = express();
-const PORT = 3000;
-const SECRET_KEY = 'ngolab_secret_key_123';
+const PORT = process.env.PORT || 3000;
+const SECRET_KEY = process.env.JWT_SECRET || 'ngolab_secret_key_123';
 
 app.use(cors());
 app.use(express.json());
@@ -17,17 +19,168 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Koneksi ke MySQL
 const dbConfig = {
-  host: 'localhost',
-  user: 'root',
-  password: '',
-  database: 'ngolab_db'
+  host: process.env.DB_HOST || 'localhost',
+  user: process.env.DB_USER || 'root',
+  password: process.env.DB_PASSWORD || '',
+  database: process.env.DB_NAME || 'ngolab_db'
 };
 
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, 'uploads/'),
-  filename: (req, file, cb) => cb(null, Date.now() + path.extname(file.originalname))
+// =============================================
+// AUTO-SEED: Buat tabel & akun admin otomatis
+// =============================================
+const initializeDatabase = async () => {
+  try {
+    // Koneksi tanpa nama database dulu untuk CREATE DATABASE
+    const initConn = await mysql.createConnection({
+      host: process.env.DB_HOST || 'localhost',
+      user: process.env.DB_USER || 'root',
+      password: process.env.DB_PASSWORD || ''
+    });
+
+    const dbName = process.env.DB_NAME || 'ngolab_db';
+    await initConn.query(`CREATE DATABASE IF NOT EXISTS \`${dbName}\`;`);
+    await initConn.query(`USE \`${dbName}\`;`);
+
+    // Buat tabel users
+    await initConn.query(`
+      CREATE TABLE IF NOT EXISTS users (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        wa_number VARCHAR(20) UNIQUE NOT NULL,
+        name VARCHAR(100) NOT NULL,
+        password_hash VARCHAR(255) NOT NULL,
+        role VARCHAR(20) DEFAULT 'member',
+        points INT DEFAULT 0,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+
+    // Buat tabel menus
+    await initConn.query(`
+      CREATE TABLE IF NOT EXISTS menus (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        name VARCHAR(100) NOT NULL,
+        category VARCHAR(50) NOT NULL,
+        price INT NOT NULL,
+        date VARCHAR(20) NOT NULL,
+        image_url VARCHAR(255),
+        is_active BOOLEAN DEFAULT TRUE,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+
+    // Buat tabel promos
+    await initConn.query(`
+      CREATE TABLE IF NOT EXISTS promos (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        title VARCHAR(255) NOT NULL,
+        description TEXT,
+        points_required INT NOT NULL,
+        is_active BOOLEAN DEFAULT TRUE,
+        monthly_limit_per_user INT DEFAULT 0,
+        discount INT DEFAULT 0,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+
+    // Buat tabel user_vouchers
+    await initConn.query(`
+      CREATE TABLE IF NOT EXISTS user_vouchers (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        user_id INT NOT NULL,
+        promo_id INT NOT NULL,
+        status VARCHAR(20) DEFAULT 'active',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (user_id) REFERENCES users (id),
+        FOREIGN KEY (promo_id) REFERENCES promos (id)
+      )
+    `);
+
+    // Buat tabel orders
+    await initConn.query(`
+      CREATE TABLE IF NOT EXISTS orders (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        user_id INT NOT NULL,
+        menu_id INT NOT NULL,
+        order_date VARCHAR(20) NOT NULL,
+        payment_proof_url VARCHAR(255),
+        status VARCHAR(50) DEFAULT 'pending',
+        discount_applied INT DEFAULT 0,
+        voucher_id INT DEFAULT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (user_id) REFERENCES users (id),
+        FOREIGN KEY (menu_id) REFERENCES menus (id)
+      )
+    `);
+
+    // Pastikan folder uploads ada
+    const uploadsPath = path.join(__dirname, 'uploads');
+    if (!fs.existsSync(uploadsPath)) {
+      fs.mkdirSync(uploadsPath, { recursive: true });
+    }
+
+    // Seed akun admin (hanya jika belum ada)
+    const [adminRows] = await initConn.query("SELECT id FROM users WHERE role = 'admin'");
+    if (adminRows.length === 0) {
+      const adminWa = process.env.ADMIN_WA || '081234567890';
+      const adminName = process.env.ADMIN_NAME || 'Admin Ngolab';
+      const adminPassword = process.env.ADMIN_PASSWORD || 'admin123';
+      const salt = await bcrypt.genSalt(10);
+      const hashedPassword = await bcrypt.hash(adminPassword, salt);
+      await initConn.query(
+        "INSERT INTO users (wa_number, name, password_hash, role) VALUES (?, ?, ?, ?)",
+        [adminWa, adminName, hashedPassword, 'admin']
+      );
+      console.log(`✅ Akun admin berhasil dibuat — WA: ${adminWa}`);
+      console.log('⚠️  Segera ganti password admin setelah login pertama!');
+    } else {
+      console.log('ℹ️  Akun admin sudah ada, lewati seed.');
+    }
+
+    await initConn.end();
+    console.log('✅ Database siap digunakan.');
+  } catch (error) {
+    console.error('❌ Gagal inisialisasi database:', error.message);
+    // Jangan hentikan server, mungkin DB sudah ada
+  }
+};
+
+// Konfigurasi Multer menggunakan memori buffer agar bisa diproses oleh sharp
+const storage = multer.memoryStorage();
+const upload = multer({ 
+  storage,
+  limits: { fileSize: 10 * 1024 * 1024 } // Batasan file maksimal 10MB
 });
-const upload = multer({ storage });
+
+// Middleware untuk kompresi gambar otomatis
+const compressImage = async (req, res, next) => {
+  if (!req.file) return next();
+  
+  try {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    const filename = uniqueSuffix + '.jpg';
+    const outputPath = path.join(__dirname, 'uploads', filename);
+    
+    // Pastikan folder uploads ada
+    if (!fs.existsSync(path.join(__dirname, 'uploads'))) {
+      fs.mkdirSync(path.join(__dirname, 'uploads'), { recursive: true });
+    }
+    
+    // Kompresi gambar: resolusi maks 1080px (sisi terpanjang), ubah ke JPEG dengan kualitas 80%
+    await sharp(req.file.buffer)
+      .resize({ width: 1080, height: 1080, fit: 'inside', withoutEnlargement: true })
+      .jpeg({ quality: 80, progressive: true })
+      .toFile(outputPath);
+      
+    // Perbarui properti file agar kompatibel dengan handler express berikutnya
+    req.file.filename = filename;
+    req.file.path = outputPath;
+    
+    next();
+  } catch (err) {
+    console.error('Image compression error:', err);
+    return res.status(500).json({ error: 'Gagal memproses dan mengompres gambar.' });
+  }
+};
 
 const authenticateToken = (req, res, next) => {
   const token = req.headers['authorization']?.split(' ')[1];
@@ -457,7 +610,7 @@ app.get('/api/menus', async (req, res) => {
   }
 });
 
-app.post('/api/admin/menus', authenticateToken, requireAdmin, upload.single('image'), async (req, res) => {
+app.post('/api/admin/menus', authenticateToken, requireAdmin, upload.single('image'), compressImage, async (req, res) => {
   const { name, category, price, date } = req.body;
   const imageUrl = req.file ? `/uploads/${req.file.filename}` : null;
   if (!name || !category || !price || !date) return res.status(400).json({ error: 'Data tidak lengkap' });
@@ -475,7 +628,7 @@ app.post('/api/admin/menus', authenticateToken, requireAdmin, upload.single('ima
   }
 });
 
-app.put('/api/admin/menus/:id', authenticateToken, requireAdmin, upload.single('image'), async (req, res) => {
+app.put('/api/admin/menus/:id', authenticateToken, requireAdmin, upload.single('image'), compressImage, async (req, res) => {
   const { id } = req.params;
   const { name, category, price, date, is_active } = req.body;
   const isActiveBool = (is_active === 'true' || is_active === true || is_active === 1 || is_active === '1') ? 1 : 0;
@@ -516,7 +669,7 @@ app.delete('/api/admin/menus/:id', authenticateToken, requireAdmin, async (req, 
   }
 });
 
-app.post('/api/orders', authenticateToken, upload.single('paymentProof'), async (req, res) => {
+app.post('/api/orders', authenticateToken, upload.single('paymentProof'), compressImage, async (req, res) => {
   const { menu_id, order_date } = req.body;
   const paymentProofUrl = req.file ? `/uploads/${req.file.filename}` : null;
   const status = paymentProofUrl ? 'pending' : 'pending_payment';
@@ -534,7 +687,7 @@ app.post('/api/orders', authenticateToken, upload.single('paymentProof'), async 
   }
 });
 
-app.put('/api/orders/:id/payment', authenticateToken, upload.single('paymentProof'), async (req, res) => {
+app.put('/api/orders/:id/payment', authenticateToken, upload.single('paymentProof'), compressImage, async (req, res) => {
   const { id } = req.params;
   const paymentProofUrl = req.file ? `/uploads/${req.file.filename}` : null;
   
@@ -567,7 +720,7 @@ app.put('/api/orders/:id/payment', authenticateToken, upload.single('paymentProo
   }
 });
 
-app.post('/api/orders/checkout', authenticateToken, upload.single('paymentProof'), async (req, res) => {
+app.post('/api/orders/checkout', authenticateToken, upload.single('paymentProof'), compressImage, async (req, res) => {
   const { menu_ids, order_date, voucher_id, discount_applied } = req.body;
   const paymentProofUrl = req.file ? `/uploads/${req.file.filename}` : null;
   
@@ -694,4 +847,78 @@ app.put('/api/admin/orders/:id/verify', authenticateToken, requireAdmin, async (
   }
 });
 
-app.listen(PORT, () => console.log(`Backend server (MySQL) is running on http://localhost:${PORT}`));
+app.post('/api/admin/maintenance/cleanup', authenticateToken, requireAdmin, async (req, res) => {
+  const { password } = req.body;
+  if (!password) {
+    return res.status(400).json({ error: 'Kata sandi admin diperlukan untuk konfirmasi.' });
+  }
+
+  try {
+    const connection = await mysql.createConnection(dbConfig);
+    
+    // Ambil password hash admin untuk diverifikasi
+    const [adminRows] = await connection.execute(`SELECT password_hash FROM users WHERE id = ?`, [req.user.id]);
+    if (adminRows.length === 0) {
+      await connection.end();
+      return res.status(404).json({ error: 'Data admin tidak ditemukan.' });
+    }
+    
+    const validPassword = await bcrypt.compare(password, adminRows[0].password_hash);
+    if (!validPassword) {
+      await connection.end();
+      return res.status(401).json({ error: 'Kata sandi admin salah. Pembersihan dibatalkan.' });
+    }
+    
+    // Ambil pesanan yang berumur lebih dari 3 bulan (90 hari) dan memiliki bukti pembayaran
+    const [rows] = await connection.execute(`
+      SELECT id, payment_proof_url 
+      FROM orders 
+      WHERE created_at < DATE_SUB(NOW(), INTERVAL 3 MONTH) 
+        AND payment_proof_url IS NOT NULL
+    `);
+    
+    let deletedCount = 0;
+    let totalSpaceSaved = 0; // dalam bytes
+    
+    for (const order of rows) {
+      const relativePath = order.payment_proof_url; // '/uploads/filename.jpg'
+      if (!relativePath) continue;
+      
+      const filename = path.basename(relativePath);
+      const filePath = path.join(__dirname, 'uploads', filename);
+      
+      try {
+        if (fs.existsSync(filePath)) {
+          const stats = fs.statSync(filePath);
+          totalSpaceSaved += stats.size;
+          fs.unlinkSync(filePath); // Hapus file fisik
+        }
+        
+        // Update database: set payment_proof_url = NULL agar tidak dibaca lagi
+        await connection.execute(`UPDATE orders SET payment_proof_url = NULL WHERE id = ?`, [order.id]);
+        deletedCount++;
+      } catch (err) {
+        console.error(`Gagal menghapus file ${filePath}:`, err);
+      }
+    }
+    
+    await connection.end();
+    
+    res.json({
+      success: true,
+      message: `Pembersihan berhasil. ${deletedCount} file bukti transfer dihapus.`,
+      deletedCount,
+      spaceSavedMb: (totalSpaceSaved / (1024 * 1024)).toFixed(2)
+    });
+  } catch (err) {
+    console.error('Cleanup Error:', err);
+    res.status(500).json({ error: 'Gagal melakukan pembersihan berkala.' });
+  }
+});
+
+// Jalankan inisialisasi database lalu mulai server
+initializeDatabase().then(() => {
+  app.listen(PORT, () => {
+    console.log(`🚀 Server berjalan di http://localhost:${PORT}`);
+  });
+});

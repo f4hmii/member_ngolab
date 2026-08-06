@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Download, Image, Calendar as CalendarIcon, User, X, ChevronLeft, ChevronRight, CheckCircle, XCircle } from 'lucide-react';
+import API_URL from '../../utils/api';
 
 export default function PaymentVerification() {
   const [orders, setOrders] = useState([]);
@@ -13,7 +14,7 @@ export default function PaymentVerification() {
   const fetchOrders = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('http://localhost:3000/api/admin/orders', {
+      const response = await fetch(`${API_URL}/api/admin/orders`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data = await response.json();
@@ -119,7 +120,7 @@ export default function PaymentVerification() {
     const token = localStorage.getItem('token');
     try {
       await Promise.all(userOrders.map(order => 
-        fetch(`http://localhost:3000/api/admin/orders/${order.id}/verify`, {
+        fetch(`${API_URL}/api/admin/orders/${order.id}/verify`, {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
@@ -152,7 +153,7 @@ export default function PaymentVerification() {
     const token = localStorage.getItem('token');
     try {
       await Promise.all(pendingOrders.map(order => 
-        fetch(`http://localhost:3000/api/admin/orders/${order.id}/verify`, {
+        fetch(`${API_URL}/api/admin/orders/${order.id}/verify`, {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
@@ -393,7 +394,7 @@ export default function PaymentVerification() {
                           
                           <div style={{ textAlign: 'right', display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', alignItems: 'center' }}>
                             {order.paymentProof ? (
-                              <button className="btn btn-secondary" style={{ padding: '0.35rem 0.75rem', fontSize: '0.75rem', whiteSpace: 'nowrap', borderRadius: 'var(--radius-full)' }} onClick={() => setPreviewImage(`http://localhost:3000${order.paymentProof}`)}>
+                              <button className="btn btn-secondary" style={{ padding: '0.35rem 0.75rem', fontSize: '0.75rem', whiteSpace: 'nowrap', borderRadius: 'var(--radius-full)' }} onClick={() => setPreviewImage(`${API_URL}${order.paymentProof}`)}>
                                 <Image size={12} style={{ marginRight: '0.25rem' }} /> Bukti
                               </button>
                             ) : (

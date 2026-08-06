@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Ticket, Loader2 } from 'lucide-react';
+import API_URL from '../../utils/api';
 
 export default function MyVouchers() {
   const [vouchers, setVouchers] = useState([]);
@@ -10,7 +11,7 @@ export default function MyVouchers() {
     const fetchVouchers = async () => {
       try {
         const token = localStorage.getItem('token');
-        const res = await fetch('http://localhost:3000/api/user/vouchers', {
+        const res = await fetch(`${API_URL}/api/user/vouchers`, {
           headers: { 'Authorization': `Bearer ${token}` }
         });
         const data = await res.json();

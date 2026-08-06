@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Gift, Plus, Trash2, Loader2, Sparkles, Eye, EyeOff } from 'lucide-react';
+import API_URL from '../../utils/api';
 
 export default function PromoManagement() {
   const [promos, setPromos] = useState([]);
@@ -17,7 +18,7 @@ export default function PromoManagement() {
   const fetchPromos = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('http://localhost:3000/api/admin/promos', {
+      const response = await fetch(`${API_URL}/api/admin/promos`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data = await response.json();
@@ -44,7 +45,7 @@ export default function PromoManagement() {
     setIsSubmitting(true);
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch('http://localhost:3000/api/admin/promos', {
+      const res = await fetch(`${API_URL}/api/admin/promos`, {
         method: 'POST',
         headers: { 
           'Authorization': `Bearer ${token}`,
@@ -73,7 +74,7 @@ export default function PromoManagement() {
     if (!window.confirm('Yakin ingin menghapus promo ini?')) return;
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:3000/api/admin/promos/${id}`, {
+      const res = await fetch(`${API_URL}/api/admin/promos/${id}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -92,7 +93,7 @@ export default function PromoManagement() {
     try {
       const token = localStorage.getItem('token');
       const newStatus = !currentStatus;
-      const res = await fetch(`http://localhost:3000/api/admin/promos/${id}/status`, {
+      const res = await fetch(`${API_URL}/api/admin/promos/${id}/status`, {
         method: 'PUT',
         headers: { 
           'Authorization': `Bearer ${token}`,

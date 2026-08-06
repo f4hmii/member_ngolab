@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Check, Upload, CheckCircle, Coffee, Utensils, Inbox, ArrowLeft, Loader2 } from 'lucide-react';
+import { Check, Upload, CheckCircle, Coffee, Utensils, Inbox, ArrowLeft, Loader2, Image as ImageIcon } from 'lucide-react';
+import API_URL from '../../utils/api';
 
 export default function PreOrder() {
   const [menus, setMenus] = useState({ breakfast: [], lunch: [] });
@@ -20,11 +21,11 @@ export default function PreOrder() {
     const token = localStorage.getItem('token');
     
     Promise.all([
-      fetch('http://localhost:3000/api/menus').then(res => res.json()),
-      fetch('http://localhost:3000/api/orders', {
+      fetch(`${API_URL}/api/menus`).then(res => res.json()),
+      fetch(`${API_URL}/api/orders`, {
         headers: { 'Authorization': `Bearer ${token}` }
       }).then(res => res.json()),
-      fetch('http://localhost:3000/api/user/vouchers', {
+      fetch(`${API_URL}/api/user/vouchers`, {
         headers: { 'Authorization': `Bearer ${token}` }
       }).then(res => res.json())
     ])
@@ -77,7 +78,7 @@ export default function PreOrder() {
       }
       if (proofFile) formData.append('paymentProof', proofFile);
 
-      const res = await fetch('http://localhost:3000/api/orders/checkout', {
+      const res = await fetch(`${API_URL}/api/orders/checkout`, {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${token}` },
         body: formData
@@ -372,7 +373,6 @@ export default function PreOrder() {
 }
 
 function MenuCard({ menu, isSelected, onSelect }) {
-  const imageUrl = menu.image_url ? `http://localhost:3000${menu.image_url}` : (menu.img || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&q=80&w=300&h=300');
   const priceFormatted = typeof menu.price === 'number' ? `Rp. ${menu.price.toLocaleString('id-ID')}` : menu.price;
 
   return (
@@ -390,8 +390,24 @@ function MenuCard({ menu, isSelected, onSelect }) {
         transition: 'all 0.2s ease'
       }}
     >
-      <div style={{ width: '80px', height: '80px', borderRadius: 'var(--radius-sm)', overflow: 'hidden', flexShrink: 0 }}>
-        <img src={imageUrl} alt={menu.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+      <div style={{ 
+        width: '80px', 
+        height: '80px', 
+        borderRadius: 'var(--radius-sm)', 
+        overflow: 'hidden', 
+        flexShrink: 0,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: menu.image_url ? 'transparent' : 'rgba(0,0,0,0.03)',
+        border: menu.image_url ? 'none' : '1px dashed var(--surface-border)',
+        boxSizing: 'border-box'
+      }}>
+        {menu.image_url ? (
+          <img src={`${API_URL}${menu.image_url}`} alt={menu.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+        ) : (
+          <ImageIcon size={28} color="var(--text-muted)" style={{ opacity: 0.6 }} />
+        )}
       </div>
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
         <h4 style={{ fontSize: '1rem', margin: '0 0 0.25rem 0' }}>{menu.name}</h4>

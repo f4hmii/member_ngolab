@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Gift, Loader2, Coins } from 'lucide-react';
+import API_URL from '../../utils/api';
 
 export default function Promos() {
   const [promos, setPromos] = useState([]);
@@ -9,7 +10,7 @@ export default function Promos() {
   const fetchPromos = async () => {
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch('http://localhost:3000/api/promos', {
+      const res = await fetch(`${API_URL}/api/promos`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data = await res.json();
@@ -27,7 +28,7 @@ export default function Promos() {
     const fetchUserPoints = async () => {
       try {
         const token = localStorage.getItem('token');
-        const res = await fetch('http://localhost:3000/api/users/me', {
+        const res = await fetch(`${API_URL}/api/users/me`, {
           headers: { 'Authorization': `Bearer ${token}` }
         });
         const data = await res.json();
@@ -143,7 +144,7 @@ export default function Promos() {
                   
                   try {
                     const token = localStorage.getItem('token');
-                    const res = await fetch(`http://localhost:3000/api/promos/${promo.id}/redeem`, {
+                    const res = await fetch(`${API_URL}/api/promos/${promo.id}/redeem`, {
                       method: 'POST',
                       headers: { 'Authorization': `Bearer ${token}` }
                     });

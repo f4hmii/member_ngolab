@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Lock, ArrowRight, AlertCircle } from 'lucide-react';
+import API_URL from '../../utils/api';
 
 export default function AdminLogin({ setAuth }) {
   const [password, setPassword] = useState('');
@@ -19,7 +20,7 @@ export default function AdminLogin({ setAuth }) {
     setError('');
 
     try {
-      const response = await fetch('http://localhost:3000/api/auth/admin-login', {
+      const response = await fetch(`${API_URL}/api/auth/admin-login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ password })

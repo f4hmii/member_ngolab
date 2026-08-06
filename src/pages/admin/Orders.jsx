@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Download, Coffee, Utensils, Pin, Calendar as CalendarIcon, User } from 'lucide-react';
+import API_URL from '../../utils/api';
 
 export default function Orders() {
   const [activeTab, setActiveTab] = useState('breakfast');
@@ -21,7 +22,7 @@ export default function Orders() {
   const fetchOrders = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('http://localhost:3000/api/admin/orders', {
+      const response = await fetch(`${API_URL}/api/admin/orders`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data = await response.json();

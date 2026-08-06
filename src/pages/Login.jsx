@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Phone, Lock, ArrowRight, Star, Coffee, Gift, AlertCircle } from 'lucide-react';
+import API_URL from '../utils/api';
 
 export default function Login({ setAuth }) {
   const [waNumber, setWaNumber] = useState('');
@@ -20,7 +21,7 @@ export default function Login({ setAuth }) {
     setError('');
 
     try {
-      const response = await fetch('http://localhost:3000/api/auth/login', {
+      const response = await fetch(`${API_URL}/api/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ wa_number: waNumber, password })
