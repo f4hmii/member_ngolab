@@ -106,11 +106,23 @@ const initializeDatabase = async () => {
         status VARCHAR(50) DEFAULT 'pending',
         discount_applied INT DEFAULT 0,
         voucher_id INT DEFAULT NULL,
+        quantity INT DEFAULT 1,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (user_id) REFERENCES users (id),
         FOREIGN KEY (menu_id) REFERENCES menus (id)
       )
     `);
+
+    // Migrasi: Tambah kolom quantity jika belum ada di database lama
+    try {
+      await initConn.query(`ALTER TABLE orders ADD COLUMN quantity INT DEFAULT 1`);
+      console.log('✅ Kolom quantity berhasil ditambahkan ke tabel orders.');
+    } catch (err) {
+      // Abaikan jika kolom sudah ada (ER_DUP_FIELDNAME / errno 1060)
+      if (err.errno !== 1060 && err.code !== 'ER_DUP_FIELDNAME') {
+        console.error('⚠️  Gagal migrasi kolom quantity:', err.message);
+      }
+    }
 
     // Pastikan folder uploads ada
     const uploadsPath = path.join(__dirname, 'uploads');
@@ -232,7 +244,7 @@ app.post('/api/auth/login', async (req, res) => {
 
     const validPassword = await bcrypt.compare(password, user.password_hash);
     if (!validPassword) return res.status(401).json({ error: 'Password salah.' });
-    const token = jwt.sign({ id: user.id, wa_number: user.wa_number, name: user.name, role: user.role }, SECRET_KEY, { expiresIn: '7d' });
+    const token = jwt.sign({ id: user.id, wa_number: user.wa_number, name: user.name, role: user.role }, SECRET_KEY, { expiresIn: '30d' });
     res.json({ message: 'Login berhasil', token, user: { id: user.id, name: user.name, wa_number: user.wa_number, role: user.role, points: user.points } });
   } catch (err) {
     res.status(500).json({ error: 'Database error' });
@@ -251,10 +263,43 @@ app.post('/api/auth/admin-login', async (req, res) => {
     const validPassword = await bcrypt.compare(password, user.password_hash);
     if (!validPassword) return res.status(401).json({ error: 'Password salah.' });
     
-    const token = jwt.sign({ id: user.id, wa_number: user.wa_number, name: user.name, role: user.role }, SECRET_KEY, { expiresIn: '7d' });
+    const token = jwt.sign({ id: user.id, wa_number: user.wa_number, name: user.name, role: user.role }, SECRET_KEY, { expiresIn: '30d' });
     res.json({ message: 'Login Admin berhasil', token, user: { id: user.id, name: user.name, wa_number: user.wa_number, role: user.role, points: user.points } });
   } catch (err) {
     res.status(500).json({ error: 'Database error' });
+  }
+});
+
+app.post('/api/auth/reset-password', async (req, res) => {
+  const { wa_number, new_password } = req.body;
+  if (!wa_number || !new_password) {
+    return res.status(400).json({ error: 'Data tidak lengkap. Harap isi nomor WhatsApp dan kata sandi baru.' });
+  }
+  if (new_password.length < 6) {
+    return res.status(400).json({ error: 'Kata sandi baru minimal harus 6 karakter.' });
+  }
+
+  try {
+    const connection = await mysql.createConnection(dbConfig);
+    const [rows] = await connection.execute(`SELECT * FROM users WHERE wa_number = ?`, [wa_number]);
+    
+    if (rows.length === 0) {
+      await connection.end();
+      return res.status(404).json({ error: 'Nomor WhatsApp tidak terdaftar.' });
+    }
+
+    const user = rows[0];
+
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(new_password, salt);
+    
+    await connection.execute(`UPDATE users SET password_hash = ? WHERE id = ?`, [hashedPassword, user.id]);
+    await connection.end();
+    
+    res.json({ message: 'Kata sandi berhasil diatur ulang. Silakan masuk menggunakan sandi baru Anda.' });
+  } catch (err) {
+    console.error('Reset Password Error:', err);
+    res.status(500).json({ error: 'Terjadi kesalahan pada database server.' });
   }
 });
 
@@ -330,7 +375,7 @@ app.get('/api/admin/dashboard', authenticateToken, requireAdmin, async (req, res
 
     // 2. Orders Breakfast (Tidak menghitung yang dibatalkan)
     const [bfRows] = await connection.execute(`
-      SELECT COUNT(*) as count FROM orders o 
+      SELECT COALESCE(SUM(quantity), 0) as count FROM orders o 
       JOIN menus m ON o.menu_id = m.id 
       WHERE m.category IN ('breakfast', 'sarapan') AND o.status != 'cancelled'
     `);
@@ -338,7 +383,7 @@ app.get('/api/admin/dashboard', authenticateToken, requireAdmin, async (req, res
 
     // 3. Orders Lunch (Tidak menghitung yang dibatalkan)
     const [lunchRows] = await connection.execute(`
-      SELECT COUNT(*) as count FROM orders o 
+      SELECT COALESCE(SUM(quantity), 0) as count FROM orders o 
       JOIN menus m ON o.menu_id = m.id 
       WHERE m.category IN ('lunch', 'makan_siang') AND o.status != 'cancelled'
     `);
@@ -409,6 +454,99 @@ app.put('/api/admin/users/:id/points', authenticateToken, requireAdmin, async (r
     res.json({ message: 'Poin berhasil diperbarui' });
   } catch (err) {
     res.status(500).json({ error: 'Database error' });
+  }
+});
+
+// Ganti sandi member oleh admin (dengan verifikasi sandi admin)
+app.put('/api/admin/users/:id/password', authenticateToken, requireAdmin, async (req, res) => {
+  const { id } = req.params;
+  const { adminPassword, newPassword } = req.body;
+
+  if (!adminPassword || !newPassword) {
+    return res.status(400).json({ error: 'Data tidak lengkap.' });
+  }
+
+  try {
+    const connection = await mysql.createConnection(dbConfig);
+
+    // Verifikasi sandi admin
+    const [adminRows] = await connection.execute(`SELECT password_hash FROM users WHERE id = ? AND role = 'admin'`, [req.user.id]);
+    if (adminRows.length === 0) {
+      await connection.end();
+      return res.status(404).json({ error: 'Data admin tidak ditemukan.' });
+    }
+
+    const validPassword = await bcrypt.compare(adminPassword, adminRows[0].password_hash);
+    if (!validPassword) {
+      await connection.end();
+      return res.status(401).json({ error: 'Sandi admin salah. Aksi dibatalkan.' });
+    }
+
+    // Pastikan target adalah member (bukan admin)
+    const [memberRows] = await connection.execute(`SELECT id FROM users WHERE id = ? AND role = 'member'`, [id]);
+    if (memberRows.length === 0) {
+      await connection.end();
+      return res.status(404).json({ error: 'Member tidak ditemukan.' });
+    }
+
+    // Hash dan update sandi baru
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(newPassword, salt);
+    await connection.execute(`UPDATE users SET password_hash = ? WHERE id = ?`, [hashedPassword, id]);
+    await connection.end();
+
+    res.json({ message: 'Sandi member berhasil diubah.' });
+  } catch (err) {
+    console.error('Change Member Password Error:', err);
+    res.status(500).json({ error: 'Database error.' });
+  }
+});
+
+// Hapus akun member oleh admin (dengan verifikasi sandi admin)
+app.delete('/api/admin/users/:id', authenticateToken, requireAdmin, async (req, res) => {
+  const { id } = req.params;
+  const { adminPassword } = req.body;
+
+  if (!adminPassword) {
+    return res.status(400).json({ error: 'Sandi admin diperlukan untuk konfirmasi.' });
+  }
+
+  try {
+    const connection = await mysql.createConnection(dbConfig);
+
+    // Verifikasi sandi admin
+    const [adminRows] = await connection.execute(`SELECT password_hash FROM users WHERE id = ? AND role = 'admin'`, [req.user.id]);
+    if (adminRows.length === 0) {
+      await connection.end();
+      return res.status(404).json({ error: 'Data admin tidak ditemukan.' });
+    }
+
+    const validPassword = await bcrypt.compare(adminPassword, adminRows[0].password_hash);
+    if (!validPassword) {
+      await connection.end();
+      return res.status(401).json({ error: 'Sandi admin salah. Aksi dibatalkan.' });
+    }
+
+    // Pastikan target adalah member (bukan admin)
+    const [memberRows] = await connection.execute(`SELECT id, name FROM users WHERE id = ? AND role = 'member'`, [id]);
+    if (memberRows.length === 0) {
+      await connection.end();
+      return res.status(404).json({ error: 'Member tidak ditemukan.' });
+    }
+
+    // Hapus data terkait terlebih dahulu (foreign key)
+    await connection.execute(`DELETE FROM user_vouchers WHERE user_id = ?`, [id]);
+    await connection.execute(`UPDATE orders SET user_id = NULL WHERE user_id = ?`, [id]).catch(() => {
+      // Jika kolom tidak nullable, hapus saja orders-nya
+      return connection.execute(`DELETE FROM orders WHERE user_id = ?`, [id]);
+    });
+    await connection.execute(`DELETE FROM users WHERE id = ?`, [id]);
+
+    await connection.end();
+    res.json({ message: `Akun member berhasil dihapus.` });
+  } catch (err) {
+    console.error('Delete Member Error:', err);
+    res.status(500).json({ error: 'Gagal menghapus akun member.' });
   }
 });
 
@@ -721,7 +859,7 @@ app.put('/api/orders/:id/payment', authenticateToken, upload.single('paymentProo
 });
 
 app.post('/api/orders/checkout', authenticateToken, upload.single('paymentProof'), compressImage, async (req, res) => {
-  const { menu_ids, order_date, voucher_id, discount_applied } = req.body;
+  const { menu_ids, order_date, voucher_id, discount_applied, quantities } = req.body;
   const paymentProofUrl = req.file ? `/uploads/${req.file.filename}` : null;
   
   if (!menu_ids || !order_date) {
@@ -733,6 +871,15 @@ app.post('/api/orders/checkout', authenticateToken, upload.single('paymentProof'
     menuIdsArray = JSON.parse(menu_ids);
   } catch(e) {
     menuIdsArray = [menu_ids];
+  }
+
+  let quantitiesMap = {};
+  if (quantities) {
+    try {
+      quantitiesMap = JSON.parse(quantities);
+    } catch(e) {
+      quantitiesMap = {};
+    }
   }
 
   try {
@@ -761,10 +908,11 @@ app.post('/api/orders/checkout', authenticateToken, upload.single('paymentProof'
       const vIdForThisOrder = (i === 0 && voucher_id && voucher_id !== 'null') ? voucher_id : null;
       
       const status = paymentProofUrl ? 'pending' : 'pending_payment';
+      const qty = parseInt(quantitiesMap[menuId]) || 1;
 
       await connection.execute(
-        `INSERT INTO orders (user_id, menu_id, order_date, payment_proof_url, status, discount_applied, voucher_id) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [req.user.id, menuId, order_date, paymentProofUrl, status, discountForThisOrder, vIdForThisOrder]
+        `INSERT INTO orders (user_id, menu_id, order_date, payment_proof_url, status, discount_applied, voucher_id, quantity) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [req.user.id, menuId, order_date, paymentProofUrl, status, discountForThisOrder, vIdForThisOrder, qty]
       );
     }
 
@@ -782,7 +930,7 @@ app.get('/api/orders', authenticateToken, async (req, res) => {
     const connection = await mysql.createConnection(dbConfig);
     const [rows] = await connection.execute(`
       SELECT 
-        orders.id, orders.order_date as date, orders.payment_proof_url as paymentProof, orders.status, orders.discount_applied,
+        orders.id, orders.order_date as date, orders.payment_proof_url as paymentProof, orders.status, orders.discount_applied, orders.quantity,
         menus.name as menuName, menus.category, menus.price
       FROM orders
       JOIN menus ON orders.menu_id = menus.id
@@ -801,7 +949,7 @@ app.get('/api/admin/orders', authenticateToken, requireAdmin, async (req, res) =
     const connection = await mysql.createConnection(dbConfig);
     const [rows] = await connection.execute(`
       SELECT 
-        orders.id, orders.order_date as date, orders.payment_proof_url as paymentProof, orders.status, orders.discount_applied,
+        orders.id, orders.order_date as date, orders.payment_proof_url as paymentProof, orders.status, orders.discount_applied, orders.quantity,
         users.name as memberName, users.wa_number as memberWa,
         menus.name as menuName, menus.category, menus.price
       FROM orders

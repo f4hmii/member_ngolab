@@ -26,27 +26,33 @@ export default function Orders() {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data = await response.json();
-      setOrders(data);
+      if (response.ok && Array.isArray(data)) {
+        setOrders(data);
+      } else {
+        setOrders([]);
+      }
       setLoading(false);
     } catch (err) {
       console.error('Failed to fetch orders', err);
+      setOrders([]);
       setLoading(false);
     }
   };
 
   const handleExport = (isFiltered = false) => {
-    let csvContent = "Kategori,Nama Member,Nomor WA,Menu,Tanggal,Status\n";
-    const dataToExport = isFiltered ? filteredOrders : orders;
+    let csvContent = "Kategori,Nama Member,Nomor WA,Menu,Porsi,Tanggal,Status\n";
+    const dataToExport = isFiltered ? filteredOrders : (Array.isArray(orders) ? orders : []);
     
     dataToExport.forEach(order => {
       const category = (order.category === 'breakfast' || order.category === 'sarapan') ? 'Sarapan' : 'Makan Siang';
       const name = `"${order.memberName}"`;
       const wa = `"${order.memberWa}"`;
       const menu = `"${order.menuName}"`;
+      const porsi = order.quantity || 1;
       const dateObj = new Date(order.date);
       const date = `"${dateObj.toLocaleDateString('id-ID')}"`;
       const status = `"${order.status}"`;
-      csvContent += `${category},${name},${wa},${menu},${date},${status}\n`;
+      csvContent += `${category},${name},${wa},${menu},${porsi},${date},${status}\n`;
     });
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -58,11 +64,11 @@ export default function Orders() {
 
   const isBreakfast = (cat) => cat === 'breakfast' || cat === 'sarapan';
 
-  const filteredOrders = orders.filter(o => {
+  const filteredOrders = Array.isArray(orders) ? orders.filter(o => {
     if (!selectedDate) return true;
     // Assuming o.date is in YYYY-MM-DD or ISO string format
     return o.date && o.date.startsWith(selectedDate);
-  });
+  }) : [];
 
   const breakfastOrders = filteredOrders.filter(o => isBreakfast(o.category));
   const lunchOrders = filteredOrders.filter(o => !isBreakfast(o.category));
@@ -70,7 +76,7 @@ export default function Orders() {
   const calculateTotals = (currentOrdersList) => {
     const totals = {};
     currentOrdersList.forEach(o => {
-      totals[o.menuName] = (totals[o.menuName] || 0) + 1;
+      totals[o.menuName] = (totals[o.menuName] || 0) + (o.quantity || 1);
     });
     return totals;
   };
@@ -221,7 +227,7 @@ export default function Orders() {
                       </div>
 
                       <div style={{ fontSize: '0.875rem', color: 'var(--text-main)', fontWeight: 500 }}>
-                        {order.menuName}
+                        {order.menuName} <span style={{ color: 'var(--primary-color)', fontWeight: 600 }}>({order.quantity || 1} Porsi)</span>
                       </div>
 
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-muted)', fontSize: '0.875rem' }}>

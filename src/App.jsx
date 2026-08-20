@@ -24,7 +24,28 @@ import VoucherManagement from './pages/admin/VoucherManagement';
 function App() {
   const [user, setUser] = useState(() => {
     const savedUser = localStorage.getItem('user');
-    return savedUser ? JSON.parse(savedUser) : null;
+    const token = localStorage.getItem('token');
+    
+    if (savedUser && token) {
+      try {
+        // Cek apakah token sudah kadaluarsa
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        const isExpired = payload.exp * 1000 < Date.now();
+        
+        if (isExpired) {
+          localStorage.removeItem('token');
+          localStorage.removeItem('user');
+          return null;
+        }
+        return JSON.parse(savedUser);
+      } catch (e) {
+        // Jika token tidak valid, kembalikan null
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        return null;
+      }
+    }
+    return null;
   });
   const navigate = useNavigate();
   const location = useLocation();

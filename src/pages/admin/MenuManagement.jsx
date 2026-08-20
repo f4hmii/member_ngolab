@@ -29,10 +29,15 @@ export default function MenuManagement() {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
       });
       const data = await response.json();
-      setMenus(data);
+      if (response.ok && Array.isArray(data)) {
+        setMenus(data);
+      } else {
+        setMenus([]);
+      }
       setLoading(false);
     } catch (err) {
       console.error('Failed to fetch menus', err);
+      setMenus([]);
       setLoading(false);
     }
   };
@@ -163,11 +168,11 @@ export default function MenuManagement() {
 
   // Filter menus based on tab (categories from MySQL: 'sarapan' / 'makan_siang' or 'breakfast' / 'lunch')
   // Depending on what we seed, let's normalize check
-  const filteredMenus = menus.filter(m => {
+  const filteredMenus = Array.isArray(menus) ? menus.filter(m => {
     if (activeTab === 'breakfast') return m.category === 'breakfast' || m.category === 'sarapan';
     if (activeTab === 'lunch') return m.category === 'lunch' || m.category === 'makan_siang';
     return false;
-  });
+  }) : [];
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem', animation: 'fadeIn var(--transition-normal)' }}>

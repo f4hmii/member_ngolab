@@ -88,6 +88,7 @@ const init = async () => {
         status VARCHAR(50) DEFAULT 'pending',
         discount_applied INT DEFAULT 0,
         voucher_id INT DEFAULT NULL,
+        quantity INT DEFAULT 1,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (user_id) REFERENCES users (id),
         FOREIGN KEY (menu_id) REFERENCES menus (id)

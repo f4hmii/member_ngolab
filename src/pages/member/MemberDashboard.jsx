@@ -264,13 +264,20 @@ export default function MemberDashboard({ user, logout }) {
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>
-                    <h4 style={{ margin: '0 0 0.25rem 0', fontSize: '1rem' }}>{order.menuName}</h4>
+                    <h4 style={{ margin: '0 0 0.25rem 0', fontSize: '1rem' }}>
+                      {order.menuName} {order.quantity > 1 && <span style={{ color: 'var(--primary-color)', fontSize: '0.85rem', fontWeight: 600 }}>({order.quantity}x)</span>}
+                    </h4>
                     <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'capitalize' }}>
                       {order.category === 'breakfast' || order.category === 'sarapan' ? 'Sarapan' : 'Makan Siang'}
                     </p>
                   </div>
-                  <div style={{ fontWeight: 700, color: 'var(--primary-color)' }}>
-                    Rp {(order.price || 0).toLocaleString('id-ID')}
+                  <div style={{ fontWeight: 700, color: 'var(--primary-color)', textAlign: 'right' }}>
+                    {order.discount_applied > 0 && (
+                      <div style={{ fontSize: '0.7rem', color: 'var(--success)', textDecoration: 'none', fontWeight: 500 }}>
+                        Diskon -Rp {order.discount_applied.toLocaleString('id-ID')}
+                      </div>
+                    )}
+                    Rp {((order.price || 0) * (order.quantity || 1) - (order.discount_applied || 0)).toLocaleString('id-ID')}
                   </div>
                 </div>
 

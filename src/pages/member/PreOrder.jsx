@@ -10,12 +10,22 @@ export default function PreOrder() {
 
   const [selectedBreakfast, setSelectedBreakfast] = useState(null);
   const [selectedLunch, setSelectedLunch] = useState(null);
+  const [breakfastQty, setBreakfastQty] = useState(1);
+  const [lunchQty, setLunchQty] = useState(1);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [proofFile, setProofFile] = useState(null);
   const [isUploaded, setIsUploaded] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   
   const [selectedVoucherId, setSelectedVoucherId] = useState('');
+
+  useEffect(() => {
+    if (!selectedBreakfast) setBreakfastQty(1);
+  }, [selectedBreakfast]);
+
+  useEffect(() => {
+    if (!selectedLunch) setLunchQty(1);
+  }, [selectedLunch]);
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -68,8 +78,17 @@ export default function PreOrder() {
         orderDate = orderDate || menus.lunch.find(m => m.id === selectedLunch).date;
       }
 
+      const quantities = {};
+      if (selectedBreakfast) {
+        quantities[selectedBreakfast] = breakfastQty;
+      }
+      if (selectedLunch) {
+        quantities[selectedLunch] = lunchQty;
+      }
+
       const formData = new FormData();
       formData.append('menu_ids', JSON.stringify(menuIds));
+      formData.append('quantities', JSON.stringify(quantities));
       formData.append('order_date', orderDate);
       
       if (selectedVoucherId) {
@@ -113,8 +132,8 @@ export default function PreOrder() {
   const breakfastMenu = menus.breakfast.find(m => m.id === selectedBreakfast);
   const lunchMenu = menus.lunch.find(m => m.id === selectedLunch);
   
-  const totalPrice = (breakfastMenu ? parsePrice(breakfastMenu.price) : 0) + 
-                     (lunchMenu ? parsePrice(lunchMenu.price) : 0);
+  const totalPrice = (breakfastMenu ? parsePrice(breakfastMenu.price) * breakfastQty : 0) + 
+                     (lunchMenu ? parsePrice(lunchMenu.price) * lunchQty : 0);
 
   const formatPrice = (price) => {
     return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(price);
@@ -150,6 +169,20 @@ export default function PreOrder() {
         <p style={{ fontSize: '0.75rem', margin: '0 0 1rem 0', color: 'var(--text-muted)' }}>Pesanan Anda sudah siap dikirim.</p>
         
         <div style={{ margin: '0 0 1rem 0', padding: '0.75rem', background: 'var(--surface-color)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--surface-border)', textAlign: 'left' }}>
+          {breakfastMenu && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', fontSize: '0.8rem' }}>
+              <span style={{ color: 'var(--text-main)' }}>{breakfastMenu.name} <span style={{ color: 'var(--primary-color)', fontWeight: 600 }}>({breakfastQty}x)</span></span>
+              <span style={{ color: 'var(--text-muted)' }}>{formatPrice(parsePrice(breakfastMenu.price) * breakfastQty)}</span>
+            </div>
+          )}
+          {lunchMenu && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', fontSize: '0.8rem' }}>
+              <span style={{ color: 'var(--text-main)' }}>{lunchMenu.name} <span style={{ color: 'var(--primary-color)', fontWeight: 600 }}>({lunchQty}x)</span></span>
+              <span style={{ color: 'var(--text-muted)' }}>{formatPrice(parsePrice(lunchMenu.price) * lunchQty)}</span>
+            </div>
+          )}
+          {(breakfastMenu || lunchMenu) && <div style={{ borderTop: '1px dashed var(--surface-border)', margin: '0.5rem 0' }}></div>}
+
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
             <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Subtotal</span>
             <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>{formatPrice(totalPrice)}</span>
@@ -298,6 +331,8 @@ export default function PreOrder() {
                     menu={menu} 
                     isSelected={selectedBreakfast === menu.id}
                     onSelect={() => setSelectedBreakfast(menu.id)}
+                    quantity={breakfastQty}
+                    onQtyChange={setBreakfastQty}
                   />
                 ))}
               </div>
@@ -328,6 +363,8 @@ export default function PreOrder() {
                     menu={menu} 
                     isSelected={selectedLunch === menu.id}
                     onSelect={() => setSelectedLunch(menu.id)}
+                    quantity={lunchQty}
+                    onQtyChange={setLunchQty}
                   />
                 ))}
               </div>
@@ -356,7 +393,7 @@ export default function PreOrder() {
           <div>
             <p style={{ margin: 0, fontSize: '1rem', fontWeight: 700 }}>{formatPrice(totalPrice)}</p>
             <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-              {(selectedBreakfast ? 1 : 0) + (selectedLunch ? 1 : 0)} Menu Terpilih
+              {(selectedBreakfast ? breakfastQty : 0) + (selectedLunch ? lunchQty : 0)} Porsi Terpilih
             </p>
           </div>
           <button 
@@ -372,7 +409,7 @@ export default function PreOrder() {
   );
 }
 
-function MenuCard({ menu, isSelected, onSelect }) {
+function MenuCard({ menu, isSelected, onSelect, quantity, onQtyChange }) {
   const priceFormatted = typeof menu.price === 'number' ? `Rp. ${menu.price.toLocaleString('id-ID')}` : menu.price;
 
   return (
@@ -411,9 +448,32 @@ function MenuCard({ menu, isSelected, onSelect }) {
       </div>
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
         <h4 style={{ fontSize: '1rem', margin: '0 0 0.25rem 0' }}>{menu.name}</h4>
-        <p style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--primary-color)', margin: 0 }}>
-          {priceFormatted}
-        </p>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
+          <p style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--primary-color)', margin: 0 }}>
+            {priceFormatted}
+          </p>
+          
+          {isSelected && onQtyChange && (
+            <div 
+              style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'var(--bg-color)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--surface-border)', padding: '0.15rem' }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button 
+                onClick={() => onQtyChange(Math.max(1, quantity - 1))}
+                style={{ width: '24px', height: '24px', borderRadius: 'var(--radius-sm)', border: 'none', background: 'var(--surface-color)', color: 'var(--text-main)', fontWeight: 'bold', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+              >
+                -
+              </button>
+              <span style={{ fontSize: '0.875rem', fontWeight: 600, minWidth: '16px', textAlign: 'center' }}>{quantity}</span>
+              <button 
+                onClick={() => onQtyChange(quantity + 1)}
+                style={{ width: '24px', height: '24px', borderRadius: 'var(--radius-sm)', border: 'none', background: 'var(--surface-color)', color: 'var(--text-main)', fontWeight: 'bold', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+              >
+                +
+              </button>
+            </div>
+          )}
+        </div>
       </div>
       
       <div style={{

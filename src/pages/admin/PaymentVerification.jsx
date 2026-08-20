@@ -18,22 +18,27 @@ export default function PaymentVerification() {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data = await response.json();
-      setOrders(data);
-      
-      // Auto select latest date if none selected
-      if (!selectedDate && data.length > 0) {
-        const uniqueDates = [...new Set(data.map(o => o.date.split('T')[0]))].sort((a, b) => new Date(b) - new Date(a));
-        const initialDate = uniqueDates.find(dateStr => {
-          const day = new Date(dateStr).getDay();
-          return day !== 0 && day !== 6;
-        }) || uniqueDates[0] || '';
+      if (response.ok && Array.isArray(data)) {
+        setOrders(data);
         
-        setSelectedDate(initialDate);
-        if (initialDate) setCalendarViewDate(new Date(initialDate));
+        // Auto select latest date if none selected
+        if (!selectedDate && data.length > 0) {
+          const uniqueDates = [...new Set(data.map(o => o.date ? o.date.split('T')[0] : ''))].filter(Boolean).sort((a, b) => new Date(b) - new Date(a));
+          const initialDate = uniqueDates.find(dateStr => {
+            const day = new Date(dateStr).getDay();
+            return day !== 0 && day !== 6;
+          }) || uniqueDates[0] || '';
+          
+          setSelectedDate(initialDate);
+          if (initialDate) setCalendarViewDate(new Date(initialDate));
+        }
+      } else {
+        setOrders([]);
       }
       setLoading(false);
     } catch (err) {
       console.error('Failed to fetch orders', err);
+      setOrders([]);
       setLoading(false);
     }
   };
@@ -42,7 +47,7 @@ export default function PaymentVerification() {
     fetchOrders();
   }, []);
 
-  const uniqueDates = [...new Set(orders.map(o => o.date.split('T')[0]))];
+  const uniqueDates = Array.isArray(orders) ? [...new Set(orders.map(o => o.date ? o.date.split('T')[0] : ''))].filter(Boolean) : [];
 
   // Kalender Navigation
   const currentYear = calendarViewDate.getFullYear();
@@ -70,14 +75,16 @@ export default function PaymentVerification() {
   }
 
   const handleExport = () => {
-    let csvContent = "Kategori,Nama Member,Menu,Tanggal,Status\n";
-    orders.forEach(order => {
+    let csvContent = "Kategori,Nama Member,Menu,Porsi,Tanggal,Status\n";
+    const dataToExport = Array.isArray(orders) ? orders : [];
+    dataToExport.forEach(order => {
       const category = (order.category === 'breakfast' || order.category === 'sarapan') ? 'Sarapan' : 'Makan Siang';
       const name = `"${order.memberName}"`;
       const menu = `"${order.menuName}"`;
-      const date = `"${order.date.split('T')[0]}"`;
+      const porsi = order.quantity || 1;
+      const date = `"${order.date ? order.date.split('T')[0] : ''}"`;
       const status = `"${order.status}"`;
-      csvContent += `${category},${name},${menu},${date},${status}\n`;
+      csvContent += `${category},${name},${menu},${porsi},${date},${status}\n`;
     });
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -92,7 +99,7 @@ export default function PaymentVerification() {
   };
 
   // Group Orders by Member
-  const filteredOrders = orders.filter(o => o.date.split('T')[0] === selectedDate);
+  const filteredOrders = Array.isArray(orders) ? orders.filter(o => o.date && o.date.split('T')[0] === selectedDate) : [];
   const groupedOrders = useMemo(() => {
     const groups = {};
     filteredOrders.forEach(o => {
@@ -108,7 +115,7 @@ export default function PaymentVerification() {
     let total = 0;
     let totalDiscount = 0;
     userOrders.forEach(order => {
-      total += parseInt(order.price) || 0;
+      total += (parseInt(order.price) || 0) * (order.quantity || 1);
       totalDiscount += parseInt(order.discount_applied) || 0;
     });
     // Ensure total isn't negative just in case
@@ -368,7 +375,7 @@ export default function PaymentVerification() {
 
                           <div style={{ display: 'flex', flexDirection: 'column' }}>
                             <span style={{ fontSize: '0.875rem', color: 'var(--text-main)', fontWeight: 500 }}>
-                              {order.menuName}
+                              {order.menuName} <span style={{ color: 'var(--primary-color)', fontWeight: 600 }}>({order.quantity || 1} Porsi)</span>
                             </span>
                             <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
                               {(order.category === 'breakfast' || order.category === 'sarapan') ? 'Sarapan' : 'Makan Siang'}
