@@ -43,7 +43,8 @@ const init = async () => {
         name VARCHAR(100) NOT NULL,
         category VARCHAR(50) NOT NULL,
         price INT NOT NULL,
-        date VARCHAR(20) NOT NULL,
+        date VARCHAR(20) NULL,
+        is_everyday BOOLEAN DEFAULT FALSE,
         image_url VARCHAR(255),
         is_active BOOLEAN DEFAULT TRUE,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP

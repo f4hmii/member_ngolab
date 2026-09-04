@@ -19,6 +19,7 @@ export default function MenuManagement() {
     price: '',
     date: '',
     is_active: true,
+    is_everyday: false,
     imgFile: null,
     imgPreview: ''
   });
@@ -71,6 +72,7 @@ export default function MenuManagement() {
       price: menu.price,
       date: menu.date ? menu.date.split('T')[0] : '',
       is_active: menu.is_active === 1 || menu.is_active === true,
+      is_everyday: menu.is_everyday === 1 || menu.is_everyday === true,
       imgFile: null,
       imgPreview: menu.image_url ? `${API_URL}${menu.image_url}` : ''
     });
@@ -85,8 +87,9 @@ export default function MenuManagement() {
       submitData.append('name', menu.name);
       submitData.append('category', menu.category);
       submitData.append('price', menu.price);
-      submitData.append('date', menu.date ? menu.date.split('T')[0] : '');
+      submitData.append('date', menu.is_everyday ? '' : (menu.date ? menu.date.split('T')[0] : ''));
       submitData.append('is_active', newStatus);
+      submitData.append('is_everyday', menu.is_everyday === 1 || menu.is_everyday === true);
 
       const response = await fetch(`${API_URL}/api/admin/menus/${menu.id}`, {
         method: 'PUT',
@@ -109,8 +112,9 @@ export default function MenuManagement() {
     submitData.append('name', formData.name);
     submitData.append('category', formData.category);
     submitData.append('price', parseInt(formData.price.toString().replace(/\D/g, '') || 0));
-    submitData.append('date', formData.date);
+    submitData.append('date', formData.is_everyday ? '' : formData.date);
     submitData.append('is_active', formData.is_active);
+    submitData.append('is_everyday', formData.is_everyday);
     if (formData.imgFile) {
       submitData.append('image', formData.imgFile);
     }
@@ -130,7 +134,7 @@ export default function MenuManagement() {
       if (response.ok) {
         await fetchMenus(); // Refresh data
         // Reset and close
-        setFormData({ name: '', category: 'breakfast', price: '', date: '', is_active: true, imgFile: null, imgPreview: '' });
+        setFormData({ name: '', category: 'breakfast', price: '', date: '', is_active: true, is_everyday: false, imgFile: null, imgPreview: '' });
         setShowAddModal(false);
         setEditingMenuId(null);
       } else {
@@ -183,7 +187,7 @@ export default function MenuManagement() {
         </div>
         <button className="btn btn-primary" onClick={() => {
           setEditingMenuId(null);
-          setFormData({ name: '', category: 'breakfast', price: '', date: '', is_active: true, imgFile: null, imgPreview: '' });
+          setFormData({ name: '', category: 'breakfast', price: '', date: '', is_active: true, is_everyday: false, imgFile: null, imgPreview: '' });
           setShowAddModal(true);
         }}>
           <Plus size={20} /> Tambah Menu Baru
@@ -206,70 +210,155 @@ export default function MenuManagement() {
           <div style={{ padding: '2rem', textAlign: 'center' }}>Memuat data menu...</div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            {filteredMenus.length > 0 ? filteredMenus.map(menu => (
-              <div key={menu.id} style={{
-                display: 'flex', gap: '1.5rem', alignItems: 'center', padding: '1rem',
-                border: '1px solid var(--surface-border)', borderRadius: 'var(--radius-md)',
-                background: 'var(--surface-color)'
-              }}>
-                <div style={{ 
-                  width: '80px', 
-                  height: '80px', 
-                  borderRadius: '8px', 
-                  overflow: 'hidden', 
-                  flexShrink: 0,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  background: menu.image_url ? 'transparent' : 'rgba(0,0,0,0.03)',
-                  border: menu.image_url ? 'none' : '1px dashed var(--surface-border)'
-                }}>
-                  {menu.image_url ? (
-                    <img 
-                      src={`${API_URL}${menu.image_url}`} 
-                      alt={menu.name} 
-                      style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
-                    />
-                  ) : (
-                    <ImageIcon size={28} color="var(--text-muted)" style={{ opacity: 0.6 }} />
-                  )}
-                </div>
-                <div style={{ flex: 1, opacity: (menu.is_active === 1 || menu.is_active === true) ? 1 : 0.5 }}>
-                  <h4 style={{ fontSize: '1.125rem', marginBottom: '0.25rem' }}>
-                    {menu.name}
-                    {!(menu.is_active === 1 || menu.is_active === true) && <span style={{ marginLeft: '0.5rem', fontSize: '0.75rem', color: 'var(--danger)', border: '1px solid var(--danger)', padding: '0.1rem 0.4rem', borderRadius: '4px' }}>Nonaktif</span>}
-                  </h4>
-                  <p style={{ margin: '0 0 0.5rem 0', color: 'var(--text-muted)', fontSize: '0.875rem' }}>Berlaku untuk: {menu.date ? menu.date.split('T')[0] : ''}</p>
-                  <span className="badge badge-primary">Rp. {menu.price.toLocaleString('id-ID')}</span>
-                </div>
-                <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-                  <label className="switch" title={(menu.is_active === 1 || menu.is_active === true) ? "Nonaktifkan" : "Aktifkan"}>
-                    <input 
-                      type="checkbox" 
-                      checked={menu.is_active === 1 || menu.is_active === true}
-                      onChange={() => handleToggleActive(menu)}
-                    />
-                    <span className="slider"></span>
-                  </label>
-                  <button 
-                    onClick={() => handleEditClick(menu)}
-                    className="btn btn-secondary" 
-                    style={{ padding: '0.75rem', color: 'var(--primary-color)' }}
-                    title="Edit Menu"
-                  >
-                    <Edit size={20} />
-                  </button>
-                  <button 
-                    onClick={() => handleDelete(menu.id)}
-                    className="btn btn-secondary" 
-                    style={{ color: 'var(--danger)', borderColor: 'var(--danger)', padding: '0.75rem' }}
-                    title="Hapus Menu"
-                  >
-                    <Trash2 size={20} />
-                  </button>
-                </div>
+            {filteredMenus.length > 0 ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+                {/* Menu Harian */}
+                {filteredMenus.filter(m => !m.is_everyday).length > 0 && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--primary-color)', textTransform: 'uppercase', letterSpacing: '0.05em', borderLeft: '3px solid var(--primary-color)', paddingLeft: '0.5rem', marginBottom: '0.25rem' }}>
+                      Menu Harian
+                    </div>
+                    {filteredMenus.filter(m => !m.is_everyday).map(menu => (
+                      <div key={menu.id} style={{
+                        display: 'flex', gap: '1.5rem', alignItems: 'center', padding: '1rem',
+                        border: '1px solid var(--surface-border)', borderRadius: 'var(--radius-md)',
+                        background: 'var(--surface-color)'
+                      }}>
+                        <div style={{ 
+                          width: '80px', 
+                          height: '80px', 
+                          borderRadius: '8px', 
+                          overflow: 'hidden', 
+                          flexShrink: 0,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          background: menu.image_url ? 'transparent' : 'rgba(0,0,0,0.03)',
+                          border: menu.image_url ? 'none' : '1px dashed var(--surface-border)'
+                        }}>
+                          {menu.image_url ? (
+                            <img 
+                              src={`${API_URL}${menu.image_url}`} 
+                              alt={menu.name} 
+                              style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
+                            />
+                          ) : (
+                            <ImageIcon size={28} color="var(--text-muted)" style={{ opacity: 0.6 }} />
+                          )}
+                        </div>
+                        <div style={{ flex: 1, opacity: (menu.is_active === 1 || menu.is_active === true) ? 1 : 0.5 }}>
+                          <h4 style={{ fontSize: '1.125rem', marginBottom: '0.25rem' }}>
+                            {menu.name}
+                            {!(menu.is_active === 1 || menu.is_active === true) && <span style={{ marginLeft: '0.5rem', fontSize: '0.75rem', color: 'var(--danger)', border: '1px solid var(--danger)', padding: '0.1rem 0.4rem', borderRadius: '4px' }}>Nonaktif</span>}
+                          </h4>
+                          <p style={{ margin: '0 0 0.5rem 0', color: 'var(--text-muted)', fontSize: '0.875rem' }}>Berlaku untuk: {menu.is_everyday ? 'Setiap Hari' : (menu.date ? menu.date.split('T')[0] : '')}</p>
+                          <span className="badge badge-primary">Rp. {menu.price.toLocaleString('id-ID')}</span>
+                        </div>
+                        <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+                          <label className="switch" title={(menu.is_active === 1 || menu.is_active === true) ? "Nonaktifkan" : "Aktifkan"}>
+                            <input 
+                              type="checkbox" 
+                              checked={menu.is_active === 1 || menu.is_active === true}
+                              onChange={() => handleToggleActive(menu)}
+                            />
+                            <span className="slider"></span>
+                          </label>
+                          <button 
+                            onClick={() => handleEditClick(menu)}
+                            className="btn btn-secondary" 
+                            style={{ padding: '0.75rem', color: 'var(--primary-color)' }}
+                            title="Edit Menu"
+                          >
+                            <Edit size={20} />
+                          </button>
+                          <button 
+                            onClick={() => handleDelete(menu.id)}
+                            className="btn btn-secondary" 
+                            style={{ color: 'var(--danger)', borderColor: 'var(--danger)', padding: '0.75rem' }}
+                            title="Hapus Menu"
+                          >
+                            <Trash2 size={20} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Menu Selalu Ready */}
+                {filteredMenus.filter(m => m.is_everyday).length > 0 && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', borderLeft: '3px solid var(--text-muted)', paddingLeft: '0.5rem', marginBottom: '0.25rem' }}>
+                      Menu Selalu Ready (Tetap)
+                    </div>
+                    {filteredMenus.filter(m => m.is_everyday).map(menu => (
+                      <div key={menu.id} style={{
+                        display: 'flex', gap: '1.5rem', alignItems: 'center', padding: '1rem',
+                        border: '1px solid var(--surface-border)', borderRadius: 'var(--radius-md)',
+                        background: 'var(--surface-color)'
+                      }}>
+                        <div style={{ 
+                          width: '80px', 
+                          height: '80px', 
+                          borderRadius: '8px', 
+                          overflow: 'hidden', 
+                          flexShrink: 0,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          background: menu.image_url ? 'transparent' : 'rgba(0,0,0,0.03)',
+                          border: menu.image_url ? 'none' : '1px dashed var(--surface-border)'
+                        }}>
+                          {menu.image_url ? (
+                            <img 
+                              src={`${API_URL}${menu.image_url}`} 
+                              alt={menu.name} 
+                              style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
+                            />
+                          ) : (
+                            <ImageIcon size={28} color="var(--text-muted)" style={{ opacity: 0.6 }} />
+                          )}
+                        </div>
+                        <div style={{ flex: 1, opacity: (menu.is_active === 1 || menu.is_active === true) ? 1 : 0.5 }}>
+                          <h4 style={{ fontSize: '1.125rem', marginBottom: '0.25rem' }}>
+                            {menu.name}
+                            {!(menu.is_active === 1 || menu.is_active === true) && <span style={{ marginLeft: '0.5rem', fontSize: '0.75rem', color: 'var(--danger)', border: '1px solid var(--danger)', padding: '0.1rem 0.4rem', borderRadius: '4px' }}>Nonaktif</span>}
+                          </h4>
+                          <p style={{ margin: '0 0 0.5rem 0', color: 'var(--text-muted)', fontSize: '0.875rem' }}>Berlaku untuk: {menu.is_everyday ? 'Setiap Hari' : (menu.date ? menu.date.split('T')[0] : '')}</p>
+                          <span className="badge badge-primary">Rp. {menu.price.toLocaleString('id-ID')}</span>
+                        </div>
+                        <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+                          <label className="switch" title={(menu.is_active === 1 || menu.is_active === true) ? "Nonaktifkan" : "Aktifkan"}>
+                            <input 
+                              type="checkbox" 
+                              checked={menu.is_active === 1 || menu.is_active === true}
+                              onChange={() => handleToggleActive(menu)}
+                            />
+                            <span className="slider"></span>
+                          </label>
+                          <button 
+                            onClick={() => handleEditClick(menu)}
+                            className="btn btn-secondary" 
+                            style={{ padding: '0.75rem', color: 'var(--primary-color)' }}
+                            title="Edit Menu"
+                          >
+                            <Edit size={20} />
+                          </button>
+                          <button 
+                            onClick={() => handleDelete(menu.id)}
+                            className="btn btn-secondary" 
+                            style={{ color: 'var(--danger)', borderColor: 'var(--danger)', padding: '0.75rem' }}
+                            title="Hapus Menu"
+                          >
+                            <Trash2 size={20} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
-            )) : (
+            ) : (
               <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>
                 Belum ada menu di kategori ini.
               </div>
@@ -344,13 +433,25 @@ export default function MenuManagement() {
                 </div>
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <input 
+                  type="checkbox" 
+                  name="is_everyday" 
+                  checked={formData.is_everyday} 
+                  onChange={(e) => setFormData(prev => ({ ...prev, is_everyday: e.target.checked }))}
+                  id="isEverydayCheck"
+                />
+                <label htmlFor="isEverydayCheck" style={{ fontSize: '0.875rem', fontWeight: 600 }}>Menu Selalu Ready (Setiap Hari)</label>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', opacity: formData.is_everyday ? 0.5 : 1 }}>
                 <label style={{ fontSize: '0.875rem', fontWeight: 600 }}>Tanggal Berlaku</label>
                 <input 
-                  required
+                  required={!formData.is_everyday}
+                  disabled={formData.is_everyday}
                   type="date" 
                   name="date" 
-                  value={formData.date} 
+                  value={formData.is_everyday ? '' : formData.date} 
                   onChange={handleInputChange}
                   style={{ padding: '0.75rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--surface-border)', background: 'var(--bg-color)', color: 'var(--text-main)' }}
                 />

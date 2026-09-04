@@ -40,7 +40,7 @@ export default function Orders() {
   };
 
   const handleExport = (isFiltered = false) => {
-    let csvContent = "Kategori,Nama Member,Nomor WA,Menu,Porsi,Tanggal,Status\n";
+    let csvContent = "Kategori,Nama Member,Nomor WA,Menu,Porsi,Catatan,Tanggal,Status\n";
     const dataToExport = isFiltered ? filteredOrders : (Array.isArray(orders) ? orders : []);
     
     dataToExport.forEach(order => {
@@ -52,7 +52,8 @@ export default function Orders() {
       const dateObj = new Date(order.date);
       const date = `"${dateObj.toLocaleDateString('id-ID')}"`;
       const status = `"${order.status}"`;
-      csvContent += `${category},${name},${wa},${menu},${porsi},${date},${status}\n`;
+      const note = `"${order.notes || ''}"`;
+      csvContent += `${category},${name},${wa},${menu},${porsi},${note},${date},${status}\n`;
     });
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -228,6 +229,11 @@ export default function Orders() {
 
                       <div style={{ fontSize: '0.875rem', color: 'var(--text-main)', fontWeight: 500 }}>
                         {order.menuName} <span style={{ color: 'var(--primary-color)', fontWeight: 600 }}>({order.quantity || 1} Porsi)</span>
+                        {order.notes && (
+                          <div style={{ marginTop: '0.25rem', fontSize: '0.75rem', color: 'var(--text-muted)', fontStyle: 'italic', display: 'flex', alignItems: 'flex-start', gap: '0.25rem' }}>
+                            <span style={{ fontWeight: 600 }}>Catatan:</span> {order.notes}
+                          </div>
+                        )}
                       </div>
 
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-muted)', fontSize: '0.875rem' }}>

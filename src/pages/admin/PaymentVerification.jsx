@@ -380,6 +380,20 @@ export default function PaymentVerification() {
                             <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
                               {(order.category === 'breakfast' || order.category === 'sarapan') ? 'Sarapan' : 'Makan Siang'}
                             </span>
+                            {order.notes && (
+                              <span style={{ 
+                                fontSize: '0.7rem', 
+                                color: 'var(--primary-color)', 
+                                marginTop: '3px',
+                                fontStyle: 'italic',
+                                display: 'flex',
+                                alignItems: 'flex-start',
+                                gap: '0.25rem',
+                                lineHeight: 1.4
+                              }}>
+                                <span style={{ fontWeight: 700, fontStyle: 'normal' }}>📝</span> {order.notes}
+                              </span>
+                            )}
                           </div>
 
                           <div>

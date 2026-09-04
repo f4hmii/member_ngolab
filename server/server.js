@@ -61,7 +61,8 @@ const initializeDatabase = async () => {
         name VARCHAR(100) NOT NULL,
         category VARCHAR(50) NOT NULL,
         price INT NOT NULL,
-        date VARCHAR(20) NOT NULL,
+        date VARCHAR(20) NULL,
+        is_everyday BOOLEAN DEFAULT FALSE,
         image_url VARCHAR(255),
         is_active BOOLEAN DEFAULT TRUE,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -122,6 +123,34 @@ const initializeDatabase = async () => {
       if (err.errno !== 1060 && err.code !== 'ER_DUP_FIELDNAME') {
         console.error('⚠️  Gagal migrasi kolom quantity:', err.message);
       }
+    }
+
+    // Migrasi: Tambah kolom notes jika belum ada
+    try {
+      await initConn.query(`ALTER TABLE orders ADD COLUMN notes TEXT NULL`);
+      console.log('✅ Kolom notes berhasil ditambahkan ke tabel orders.');
+    } catch (err) {
+      if (err.errno !== 1060 && err.code !== 'ER_DUP_FIELDNAME') {
+        console.error('⚠️  Gagal migrasi kolom notes:', err.message);
+      }
+    }
+    
+    // Migrasi: Tambah kolom is_everyday jika belum ada di database lama
+    try {
+      await initConn.query(`ALTER TABLE menus ADD COLUMN is_everyday BOOLEAN DEFAULT FALSE`);
+      console.log('✅ Kolom is_everyday berhasil ditambahkan ke tabel menus.');
+    } catch (err) {
+      if (err.errno !== 1060 && err.code !== 'ER_DUP_FIELDNAME') {
+        console.error('⚠️  Gagal migrasi kolom is_everyday:', err.message);
+      }
+    }
+
+    // Migrasi: Ubah kolom date di tabel menus agar boleh NULL
+    try {
+      await initConn.query(`ALTER TABLE menus MODIFY date VARCHAR(20) NULL`);
+      console.log('✅ Kolom date di tabel menus berhasil diubah menjadi NULL.');
+    } catch (err) {
+      console.error('⚠️  Gagal mengubah kolom date menjadi NULL:', err.message);
     }
 
     // Pastikan folder uploads ada
@@ -394,7 +423,7 @@ app.get('/api/admin/dashboard', authenticateToken, requireAdmin, async (req, res
     const activePromos = promoRows[0].count;
 
     // 5. Active Menus
-    await connection.execute(`UPDATE menus SET is_active = 0 WHERE date < CURDATE() AND is_active = 1`);
+    await connection.execute(`UPDATE menus SET is_active = 0 WHERE is_everyday = 0 AND date < CURDATE() AND is_active = 1`);
     const [menuRows] = await connection.execute(`SELECT * FROM menus WHERE is_active = 1 ORDER BY created_at DESC`);
     
     await connection.end();
@@ -422,7 +451,7 @@ app.get('/api/admin/menus', authenticateToken, requireAdmin, async (req, res) =>
   try {
     const connection = await mysql.createConnection(dbConfig);
     // Otomatis disable menu yang tanggalnya sudah lewat
-    await connection.execute(`UPDATE menus SET is_active = 0 WHERE date < CURDATE() AND is_active = 1`);
+    await connection.execute(`UPDATE menus SET is_active = 0 WHERE is_everyday = 0 AND date < CURDATE() AND is_active = 1`);
     
     const [rows] = await connection.execute(`SELECT * FROM menus ORDER BY created_at DESC`);
     await connection.end();
@@ -738,7 +767,7 @@ app.get('/api/menus', async (req, res) => {
   try {
     const connection = await mysql.createConnection(dbConfig);
     // Otomatis disable menu yang tanggalnya sudah lewat
-    await connection.execute(`UPDATE menus SET is_active = 0 WHERE date < CURDATE() AND is_active = 1`);
+    await connection.execute(`UPDATE menus SET is_active = 0 WHERE is_everyday = 0 AND date < CURDATE() AND is_active = 1`);
     
     const [rows] = await connection.execute(`SELECT * FROM menus WHERE is_active=1 ORDER BY created_at DESC`);
     await connection.end();
@@ -749,14 +778,15 @@ app.get('/api/menus', async (req, res) => {
 });
 
 app.post('/api/admin/menus', authenticateToken, requireAdmin, upload.single('image'), compressImage, async (req, res) => {
-  const { name, category, price, date } = req.body;
+  const { name, category, price, date, is_everyday } = req.body;
+  const isEverydayBool = (is_everyday === 'true' || is_everyday === true || is_everyday === 1 || is_everyday === '1') ? 1 : 0;
   const imageUrl = req.file ? `/uploads/${req.file.filename}` : null;
-  if (!name || !category || !price || !date) return res.status(400).json({ error: 'Data tidak lengkap' });
+  if (!name || !category || !price || (!isEverydayBool && !date)) return res.status(400).json({ error: 'Data tidak lengkap' });
   try {
     const connection = await mysql.createConnection(dbConfig);
     const [result] = await connection.execute(
-      `INSERT INTO menus (name, category, price, date, image_url) VALUES (?, ?, ?, ?, ?)`,
-      [name, category, price, date, imageUrl]
+      `INSERT INTO menus (name, category, price, date, is_everyday, image_url) VALUES (?, ?, ?, ?, ?, ?)`,
+      [name, category, price, isEverydayBool ? null : date, isEverydayBool, imageUrl]
     );
     await connection.end();
     res.status(201).json({ message: 'Menu berhasil ditambahkan', menuId: result.insertId });
@@ -768,25 +798,28 @@ app.post('/api/admin/menus', authenticateToken, requireAdmin, upload.single('ima
 
 app.put('/api/admin/menus/:id', authenticateToken, requireAdmin, upload.single('image'), compressImage, async (req, res) => {
   const { id } = req.params;
-  const { name, category, price, date, is_active } = req.body;
+  const { name, category, price, date, is_active, is_everyday } = req.body;
+  const isEverydayBool = (is_everyday === 'true' || is_everyday === true || is_everyday === 1 || is_everyday === '1') ? 1 : 0;
   const isActiveBool = (is_active === 'true' || is_active === true || is_active === 1 || is_active === '1') ? 1 : 0;
   const imageUrl = req.file ? `/uploads/${req.file.filename}` : null;
+  if (!name || !category || !price || (!isEverydayBool && !date)) return res.status(400).json({ error: 'Data tidak lengkap' });
   try {
     const connection = await mysql.createConnection(dbConfig);
     if (imageUrl) {
       await connection.execute(
-        `UPDATE menus SET name=?, category=?, price=?, date=?, is_active=?, image_url=? WHERE id=?`,
-        [name, category, price, date, isActiveBool, imageUrl, id]
+        `UPDATE menus SET name=?, category=?, price=?, date=?, is_everyday=?, is_active=?, image_url=? WHERE id=?`,
+        [name, category, price, isEverydayBool ? null : date, isEverydayBool, isActiveBool, imageUrl, id]
       );
     } else {
       await connection.execute(
-        `UPDATE menus SET name=?, category=?, price=?, date=?, is_active=? WHERE id=?`,
-        [name, category, price, date, isActiveBool, id]
+        `UPDATE menus SET name=?, category=?, price=?, date=?, is_everyday=?, is_active=? WHERE id=?`,
+        [name, category, price, isEverydayBool ? null : date, isEverydayBool, isActiveBool, id]
       );
     }
     await connection.end();
     res.json({ message: 'Menu berhasil diperbarui' });
   } catch (err) {
+    console.error('Update Menu Error:', err);
     res.status(500).json({ error: 'Gagal mengupdate menu' });
   }
 });
@@ -859,7 +892,7 @@ app.put('/api/orders/:id/payment', authenticateToken, upload.single('paymentProo
 });
 
 app.post('/api/orders/checkout', authenticateToken, upload.single('paymentProof'), compressImage, async (req, res) => {
-  const { menu_ids, order_date, voucher_id, discount_applied, quantities } = req.body;
+  const { menu_ids, order_date, voucher_id, discount_applied, quantities, notes } = req.body;
   const paymentProofUrl = req.file ? `/uploads/${req.file.filename}` : null;
   
   if (!menu_ids || !order_date) {
@@ -879,6 +912,15 @@ app.post('/api/orders/checkout', authenticateToken, upload.single('paymentProof'
       quantitiesMap = JSON.parse(quantities);
     } catch(e) {
       quantitiesMap = {};
+    }
+  }
+
+  let notesMap = {};
+  if (notes) {
+    try {
+      notesMap = JSON.parse(notes);
+    } catch(e) {
+      notesMap = {};
     }
   }
 
@@ -909,10 +951,11 @@ app.post('/api/orders/checkout', authenticateToken, upload.single('paymentProof'
       
       const status = paymentProofUrl ? 'pending' : 'pending_payment';
       const qty = parseInt(quantitiesMap[menuId]) || 1;
+      const note = notesMap[menuId] || null;
 
       await connection.execute(
-        `INSERT INTO orders (user_id, menu_id, order_date, payment_proof_url, status, discount_applied, voucher_id, quantity) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-        [req.user.id, menuId, order_date, paymentProofUrl, status, discountForThisOrder, vIdForThisOrder, qty]
+        `INSERT INTO orders (user_id, menu_id, order_date, payment_proof_url, status, discount_applied, voucher_id, quantity, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [req.user.id, menuId, order_date, paymentProofUrl, status, discountForThisOrder, vIdForThisOrder, qty, note]
       );
     }
 
@@ -930,7 +973,7 @@ app.get('/api/orders', authenticateToken, async (req, res) => {
     const connection = await mysql.createConnection(dbConfig);
     const [rows] = await connection.execute(`
       SELECT 
-        orders.id, orders.order_date as date, orders.payment_proof_url as paymentProof, orders.status, orders.discount_applied, orders.quantity,
+        orders.id, orders.order_date as date, orders.payment_proof_url as paymentProof, orders.status, orders.discount_applied, orders.quantity, orders.notes,
         menus.name as menuName, menus.category, menus.price
       FROM orders
       JOIN menus ON orders.menu_id = menus.id
@@ -949,7 +992,7 @@ app.get('/api/admin/orders', authenticateToken, requireAdmin, async (req, res) =
     const connection = await mysql.createConnection(dbConfig);
     const [rows] = await connection.execute(`
       SELECT 
-        orders.id, orders.order_date as date, orders.payment_proof_url as paymentProof, orders.status, orders.discount_applied, orders.quantity,
+        orders.id, orders.order_date as date, orders.payment_proof_url as paymentProof, orders.status, orders.discount_applied, orders.quantity, orders.notes,
         users.name as memberName, users.wa_number as memberWa,
         menus.name as menuName, menus.category, menus.price
       FROM orders

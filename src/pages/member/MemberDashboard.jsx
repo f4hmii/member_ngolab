@@ -10,6 +10,7 @@ export default function MemberDashboard({ user, logout }) {
 
   const [points, setPoints] = useState(user?.points || 0);
   const [hasNewMenu, setHasNewMenu] = useState(false);
+  const [previewMenus, setPreviewMenus] = useState([]);
 
   useEffect(() => {
     const fetchHistory = async () => {
@@ -30,14 +31,26 @@ export default function MemberDashboard({ user, logout }) {
           const activeLunch = menusData.filter(m => m.category === 'lunch' || m.category === 'makan_siang');
 
           if (activeBreakfast.length > 0 || activeLunch.length > 0) {
+            const getTomorrowDateString = () => {
+              const tomorrow = new Date();
+              tomorrow.setDate(tomorrow.getDate() + 1);
+              const year = tomorrow.getFullYear();
+              const month = String(tomorrow.getMonth() + 1).padStart(2, '0');
+              const day = String(tomorrow.getDate()).padStart(2, '0');
+              return `${year}-${month}-${day}`;
+            };
+
+            const dailyMenu = [...activeBreakfast, ...activeLunch].find(m => m.date && !m.is_everyday);
+            const defaultDate = dailyMenu ? dailyMenu.date.split('T')[0] : getTomorrowDateString();
+
             const hasUnorderedBreakfast = activeBreakfast.some(menu => {
-              const menuDate = menu.date.split('T')[0];
+              const menuDate = menu.is_everyday ? defaultDate : (menu.date ? menu.date.split('T')[0] : defaultDate);
               const hasOrdered = data.some(o => o.date.split('T')[0] === menuDate && (o.category === 'breakfast' || o.category === 'sarapan') && o.status !== 'cancelled' && o.status !== 'rejected');
               return !hasOrdered;
             });
 
             const hasUnorderedLunch = activeLunch.some(menu => {
-              const menuDate = menu.date.split('T')[0];
+              const menuDate = menu.is_everyday ? defaultDate : (menu.date ? menu.date.split('T')[0] : defaultDate);
               const hasOrdered = data.some(o => o.date.split('T')[0] === menuDate && (o.category === 'lunch' || o.category === 'makan_siang') && o.status !== 'cancelled' && o.status !== 'rejected');
               return !hasOrdered;
             });
@@ -45,6 +58,10 @@ export default function MemberDashboard({ user, logout }) {
             if (hasUnorderedBreakfast || hasUnorderedLunch) {
               setHasNewMenu(true);
             }
+
+            // Ambil preview menu harian (tidak selalu ready) maks 4 menu
+            const dailyMenus = menusData.filter(m => !m.is_everyday && (m.is_active === 1 || m.is_active === true));
+            setPreviewMenus(dailyMenus.slice(0, 4));
           }
         }
       } catch (err) {
@@ -230,6 +247,78 @@ export default function MemberDashboard({ user, logout }) {
           Pesan
         </Link>
       </div>
+
+      {/* Pratinjau Menu Harian (Grid 2x2) */}
+      {previewMenus.length > 0 && (
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+            <h3 style={{ fontSize: '1.125rem', margin: 0 }}>Menu Pilihan Esok Hari</h3>
+            <Link to="/member/preorder" style={{ fontSize: '0.875rem', color: 'var(--primary-color)', textDecoration: 'none', fontWeight: 600 }}>Lihat Semua</Link>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '1rem', width: '100%', boxSizing: 'border-box' }}>
+            {previewMenus.map(menu => (
+              <div key={menu.id} className="glass-panel" style={{ minWidth: 0, padding: '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', alignItems: 'flex-start', textAlign: 'left', boxSizing: 'border-box' }}>
+                <div style={{ 
+                  width: '100%', 
+                  height: '100px', 
+                  borderRadius: 'var(--radius-sm)', 
+                  overflow: 'hidden',
+                  background: menu.image_url ? 'transparent' : 'rgba(0,0,0,0.03)',
+                  border: menu.image_url ? 'none' : '1px dashed var(--surface-border)',
+                  position: 'relative'
+                }}>
+                  {menu.image_url ? (
+                    <img src={`${API_URL}${menu.image_url}`} alt={menu.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  ) : (
+                    <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>No Image</span>
+                    </div>
+                  )}
+
+                  {/* Badge Kategori Overlay */}
+                  <span style={{
+                    position: 'absolute',
+                    top: '6px',
+                    left: '6px',
+                    fontSize: '0.65rem',
+                    fontWeight: 700,
+                    textTransform: 'capitalize',
+                    padding: '0.2rem 0.5rem',
+                    borderRadius: 'var(--radius-sm)',
+                    background: 'rgba(0, 0, 0, 0.65)',
+                    backdropFilter: 'blur(4px)',
+                    color: 'white',
+                    zIndex: 1,
+                    boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
+                  }}>
+                    {menu.category === 'breakfast' || menu.category === 'sarapan' ? 'Sarapan' : 'Makan Siang'}
+                  </span>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem', width: '100%', minWidth: 0 }}>
+                  <h4 style={{ 
+                    margin: 0, 
+                    fontSize: '0.85rem', 
+                    fontWeight: 600,
+                    lineHeight: '1.3',
+                    height: '2.6em',
+                    overflow: 'hidden',
+                    display: '-webkit-box',
+                    WebkitLineClamp: 2,
+                    WebkitBoxOrient: 'vertical',
+                    textOverflow: 'ellipsis',
+                    wordBreak: 'break-word'
+                  }} title={menu.name}>
+                    {menu.name}
+                  </h4>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--primary-color)', fontWeight: 600, alignSelf: 'flex-end' }}>
+                    Rp {menu.price.toLocaleString('id-ID')}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Recent Orders Section (Replacing Promo) */}
       <div>

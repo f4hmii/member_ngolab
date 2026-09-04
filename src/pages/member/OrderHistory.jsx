@@ -90,6 +90,11 @@ export default function OrderHistory() {
                   <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'capitalize' }}>
                     {order.category === 'breakfast' || order.category === 'sarapan' ? 'Sarapan' : 'Makan Siang'}
                   </p>
+                  {order.notes && (
+                    <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.75rem', color: 'var(--text-main)', fontStyle: 'italic', background: 'var(--bg-color)', padding: '0.35rem 0.5rem', borderRadius: 'var(--radius-sm)', borderLeft: '2px solid var(--primary-color)' }}>
+                      <span style={{ fontWeight: 600, marginRight: '0.25rem' }}>Catatan:</span>{order.notes}
+                    </p>
+                  )}
                 </div>
                 <div style={{ fontWeight: 700, color: 'var(--primary-color)', textAlign: 'right' }}>
                   {order.discount_applied > 0 && (
