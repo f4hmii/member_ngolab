@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Check, Upload, CheckCircle, Coffee, Utensils, Inbox, ArrowLeft, Loader2, Image as ImageIcon } from 'lucide-react';
+import { Check, Upload, CheckCircle, Coffee, Utensils, Inbox, ArrowLeft, Loader2, Image as ImageIcon, X } from 'lucide-react';
 import API_URL from '../../utils/api';
 
 export default function PreOrder() {
@@ -209,40 +209,54 @@ export default function PreOrder() {
 
   if (isSubmitted) {
     return (
-      <div className="glass-panel" style={{ textAlign: 'center', padding: '1.25rem 1rem' }}>
-        <h2 style={{ fontSize: '1.15rem', margin: '0 0 0.25rem 0', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
-          <CheckCircle size={20} color="var(--success)" /> Selesaikan Pembayaran
-        </h2>
-        <p style={{ fontSize: '0.75rem', margin: '0 0 1rem 0', color: 'var(--text-muted)' }}>Pesanan Anda sudah siap dikirim.</p>
+      <div style={{ animation: 'fadeIn 0.3s ease', maxWidth: '500px', margin: '0 auto' }}>
+        <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '64px', height: '64px', borderRadius: '50%', background: 'rgba(var(--success-rgb), 0.1)', color: 'var(--success)', marginBottom: '1rem' }}>
+            <CheckCircle size={32} />
+          </div>
+          <h2 style={{ fontSize: '1.5rem', margin: '0 0 0.5rem 0', fontWeight: 700 }}>Selesaikan Pembayaran</h2>
+          <p style={{ fontSize: '0.9rem', margin: 0, color: 'var(--text-muted)' }}>Silakan periksa detail pesanan Anda dan lakukan pembayaran.</p>
+        </div>
         
-        <div style={{ margin: '0 0 1rem 0', padding: '0.75rem', background: 'var(--surface-color)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--surface-border)', textAlign: 'left' }}>
-          {breakfastMenu && (
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', fontSize: '0.8rem' }}>
-              <span style={{ color: 'var(--text-main)' }}>{breakfastMenu.name} <span style={{ color: 'var(--primary-color)', fontWeight: 600 }}>({breakfastQty}x)</span></span>
-              <span style={{ color: 'var(--text-muted)' }}>{formatPrice(parsePrice(breakfastMenu.price) * breakfastQty)}</span>
-            </div>
-          )}
-          {lunchMenu && (
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', fontSize: '0.8rem' }}>
-              <span style={{ color: 'var(--text-main)' }}>{lunchMenu.name} <span style={{ color: 'var(--primary-color)', fontWeight: 600 }}>({lunchQty}x)</span></span>
-              <span style={{ color: 'var(--text-muted)' }}>{formatPrice(parsePrice(lunchMenu.price) * lunchQty)}</span>
-            </div>
-          )}
-          {(breakfastMenu || lunchMenu) && <div style={{ borderTop: '1px dashed var(--surface-border)', margin: '0.5rem 0' }}></div>}
+        <div className="glass-panel" style={{ padding: '1.5rem', marginBottom: '1.5rem', borderRadius: 'var(--radius-lg)' }}>
+          <h3 style={{ fontSize: '1rem', fontWeight: 600, margin: '0 0 1rem 0', borderBottom: '1px solid var(--surface-border)', paddingBottom: '0.5rem' }}>Detail Pesanan</h3>
+          
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            {breakfastMenu && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  <span style={{ color: 'var(--text-main)', fontWeight: 500 }}>{breakfastMenu.name}</span>
+                  <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{breakfastQty}x @ {formatPrice(parsePrice(breakfastMenu.price))}</span>
+                </div>
+                <span style={{ color: 'var(--text-main)', fontWeight: 600 }}>{formatPrice(parsePrice(breakfastMenu.price) * breakfastQty)}</span>
+              </div>
+            )}
+            {lunchMenu && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  <span style={{ color: 'var(--text-main)', fontWeight: 500 }}>{lunchMenu.name}</span>
+                  <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{lunchQty}x @ {formatPrice(parsePrice(lunchMenu.price))}</span>
+                </div>
+                <span style={{ color: 'var(--text-main)', fontWeight: 600 }}>{formatPrice(parsePrice(lunchMenu.price) * lunchQty)}</span>
+              </div>
+            )}
+          </div>
+          
+          <div style={{ borderTop: '1px dashed var(--surface-border)', margin: '1.25rem 0' }}></div>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-            <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Subtotal</span>
-            <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>{formatPrice(totalPrice)}</span>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+            <span style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>Subtotal</span>
+            <span style={{ fontSize: '0.9rem', fontWeight: 600 }}>{formatPrice(totalPrice)}</span>
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: discountAmount > 0 ? '0.5rem' : '0.75rem' }}>
-            <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Voucher</span>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: discountAmount > 0 ? '0.75rem' : '1.25rem' }}>
+            <span style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>Voucher Diskon</span>
             <select 
               value={selectedVoucherId}
               onChange={(e) => setSelectedVoucherId(e.target.value)}
-              style={{ padding: '0.25rem 0.5rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--primary-color)', background: 'var(--bg-color)', fontSize: '0.75rem', maxWidth: '160px' }}
+              style={{ padding: '0.4rem 0.75rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--primary-color)', background: 'rgba(var(--primary-rgb), 0.05)', color: 'var(--primary-color)', fontSize: '0.85rem', fontWeight: 600, outline: 'none', cursor: 'pointer' }}
             >
-              <option value="">-- Tanpa Voucher --</option>
+              <option value="">-- Pilih Voucher --</option>
               {activeVouchers.map(v => (
                 <option key={v.id} value={v.id}>{v.title}</option>
               ))}
@@ -250,143 +264,118 @@ export default function PreOrder() {
           </div>
 
           {discountAmount > 0 && (
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem', color: 'var(--success)' }}>
-              <span style={{ fontSize: '0.75rem' }}>Potongan Diskon</span>
-              <span style={{ fontSize: '0.75rem', fontWeight: 600 }}>- {formatPrice(discountAmount)}</span>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1.25rem', color: 'var(--success)', background: 'rgba(var(--success-rgb), 0.05)', padding: '0.5rem 0.75rem', borderRadius: 'var(--radius-sm)' }}>
+              <span style={{ fontSize: '0.85rem', fontWeight: 500 }}>Potongan</span>
+              <span style={{ fontSize: '0.85rem', fontWeight: 700 }}>- {formatPrice(discountAmount)}</span>
             </div>
           )}
 
-          <div style={{ borderTop: '1px solid var(--surface-border)', paddingTop: '0.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>Total Tagihan</span>
-            <span style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--primary-color)' }}>
+          <div style={{ borderTop: '1px solid var(--surface-border)', paddingTop: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: '1rem', fontWeight: 600 }}>Total Tagihan</span>
+            <span style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--primary-color)' }}>
               {formatPrice(finalPrice)}
             </span>
           </div>
         </div>
 
-        <p style={{ fontSize: '0.85rem', fontWeight: 600, margin: '0 0 0.5rem 0', transition: 'all 0.3s ease' }}>
-          {proofFile ? '✅ Bukti Pembayaran Anda:' : 'Scan QRIS untuk Pembayaran:'}
-        </p>
-        <div style={{ 
-          width: '250px', height: '250px', 
-          borderRadius: 'var(--radius-sm)', 
-          overflow: 'hidden', 
-          border: proofFile ? '2px solid var(--success)' : '2px solid var(--surface-border)', 
-          padding: proofFile ? '0' : '0.5rem', 
-          background: proofFile ? 'var(--surface-color)' : 'white',
-          boxShadow: 'var(--shadow-sm)',
-          margin: '0 auto 0.75rem auto',
-          transition: 'all 0.4s ease',
-          position: 'relative'
-        }}>
-          {proofFile && proofPreviewUrl ? (
-            <>
-              <img 
-                src={proofPreviewUrl} 
-                alt="Bukti pembayaran" 
-                style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} 
-              />
-              <div style={{
-                position: 'absolute',
-                top: '8px',
-                right: '8px',
-                background: 'var(--success)',
-                color: 'white',
-                borderRadius: '50%',
-                width: '28px',
-                height: '28px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.2)'
-              }}>
-                <Check size={16} />
-              </div>
-            </>
-          ) : (
-            <img src="/images/qris/qrisngolabminisize.jpeg" alt="QRIS Pembayaran Ngolab" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-          )}
-        </div>
-        
-        {isUploaded ? (
-          <div style={{ color: 'var(--success)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', fontWeight: 600, fontSize: '0.85rem', padding: '0.75rem', background: 'var(--surface-color)', borderRadius: 'var(--radius-sm)' }}>
-            <Check size={18} /> Pesanan dan Bukti Terkirim!
-          </div>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', alignItems: 'center' }}>
-            <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)', margin: 0, lineHeight: 1.3 }}>
-              Upload bukti transfer sekarang, atau <b>kosongi</b> jika bayar di lokasi.
+        <div style={{ background: 'var(--surface-color)', padding: '2rem', borderRadius: '24px', boxShadow: '0 10px 40px rgba(0,0,0,0.06)', border: '1px solid var(--surface-border)' }}>
+          <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
+            <h3 style={{ fontSize: '1.1rem', fontWeight: 700, margin: '0 0 0.5rem 0', color: 'var(--text-main)' }}>Metode Pembayaran</h3>
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: 0, lineHeight: 1.5 }}>
+              Scan QRIS di bawah ini, atau lewati upload bukti jika ingin membayar langsung di lokasi.
             </p>
+          </div>
 
-
-            <div style={{ display: 'flex', gap: '0.5rem', width: '100%' }}>
-              {proofFile && (
-                <button
-                  onClick={handleRemoveFile}
-                  disabled={isUploading}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.4rem',
-                    padding: '0.65rem 0.85rem',
-                    background: 'transparent',
-                    color: 'var(--text-muted)',
-                    border: '1.5px solid var(--surface-border)',
-                    borderRadius: 'var(--radius-full)',
-                    cursor: 'pointer',
-                    fontWeight: 600,
-                    fontSize: '0.8rem',
-                    transition: 'all 0.2s ease',
-                    flexShrink: 0
-                  }}
-                >
-                  ✕ Hapus
-                </button>
+          <div style={{ position: 'relative', width: '100%', maxWidth: '240px', margin: '0 auto 2.5rem auto' }}>
+            <div style={{ 
+              width: '100%', 
+              aspectRatio: proofFile ? 'auto' : '1/1',
+              maxHeight: '320px',
+              borderRadius: '20px', 
+              overflow: 'hidden', 
+              border: proofFile ? '3px solid var(--success)' : '2px dashed var(--surface-border)', 
+              padding: proofFile ? '0' : '1rem', 
+              background: proofFile ? 'var(--surface-color)' : 'var(--bg-color)',
+              transition: 'all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1)',
+              boxShadow: proofFile ? '0 8px 24px rgba(var(--success-rgb), 0.15)' : 'none',
+              display: 'flex', alignItems: 'center', justifyContent: 'center'
+            }}>
+              {proofFile && proofPreviewUrl ? (
+                <img src={proofPreviewUrl} alt="Bukti pembayaran" style={{ width: '100%', maxHeight: '320px', objectFit: 'contain', background: '#f8f9fa' }} />
+              ) : (
+                <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#fff', borderRadius: '12px' }}>
+                  <img src="/images/qris/qrisngolabminisize.jpeg" alt="QRIS" style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
+                </div>
               )}
-              <label style={{ 
-                display: 'inline-flex', 
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.5rem',
-                padding: '0.65rem 1rem', 
-                background: 'var(--primary-color)', 
-                color: 'white', 
-                borderRadius: 'var(--radius-full)', 
-                cursor: 'pointer', 
-                fontWeight: 600,
-                fontSize: '0.85rem',
-                flex: 1,
-                transition: 'all 0.2s ease',
-                opacity: isUploading ? 0.7 : 1
-              }}>
-                <Upload size={16} /> {proofFile ? 'Ganti Foto' : 'Upload Bukti Bayar'}
-                <input 
-                  type="file" 
-                  accept="image/*" 
-                  onChange={handleFileUpload} 
-                  style={{ display: 'none' }} 
-                  disabled={isUploading}
-                />
-              </label>
             </div>
+            {proofFile && (
+              <div style={{ 
+                position: 'absolute', bottom: '-14px', left: '50%', transform: 'translateX(-50%)', 
+                background: 'var(--success)', color: 'white', padding: '0.4rem 1.25rem', borderRadius: '20px',
+                display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem', fontWeight: 700,
+                boxShadow: '0 4px 12px rgba(var(--success-rgb), 0.3)', whiteSpace: 'nowrap', zIndex: 10
+              }}>
+                <CheckCircle size={16} strokeWidth={2.5} /> Bukti Terlampir
+              </div>
+            )}
+          </div>
+          
+          {isUploaded ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+              <div style={{ color: 'var(--success)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem', fontWeight: 700, fontSize: '1rem', padding: '1.25rem', background: 'rgba(var(--success-rgb), 0.1)', borderRadius: '16px', border: '1px solid rgba(var(--success-rgb), 0.2)' }}>
+                <CheckCircle size={24} /> Pesanan Berhasil Terkirim!
+              </div>
+              <button onClick={() => window.location.reload()} className="btn btn-primary" style={{ width: '100%', padding: '1rem', fontWeight: 700, borderRadius: '14px', fontSize: '1.05rem' }}>
+                Kembali ke Beranda
+              </button>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+              <div style={{ display: 'flex', gap: '1rem' }}>
+                {proofFile && (
+                  <button
+                    onClick={handleRemoveFile}
+                    disabled={isUploading}
+                    style={{
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem',
+                      background: 'rgba(var(--danger-rgb), 0.05)', color: 'var(--danger)', border: '1px solid rgba(var(--danger-rgb), 0.3)',
+                      borderRadius: '14px', cursor: 'pointer', transition: 'all 0.2s', flexShrink: 0
+                    }}
+                  >
+                    <X size={24} />
+                  </button>
+                )}
+                <label style={{ 
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem',
+                  padding: '1rem', background: proofFile ? 'var(--surface-color)' : 'rgba(var(--primary-rgb), 0.05)', color: proofFile ? 'var(--text-main)' : 'var(--primary-color)', 
+                  border: proofFile ? '1px solid rgba(0, 0, 0, 0.15)' : '1px dashed var(--primary-color)', borderRadius: '14px', 
+                  cursor: 'pointer', fontWeight: 700, fontSize: '1rem', flex: 1,
+                  transition: 'all 0.2s ease'
+                }}>
+                  <Upload size={20} /> {proofFile ? 'Ganti Bukti Bayar' : 'Upload Bukti Bayar'}
+                  <input type="file" accept="image/*" onChange={handleFileUpload} style={{ display: 'none' }} disabled={isUploading} />
+                </label>
+              </div>
               
               <button 
                 onClick={submitOrderToServer} 
                 disabled={isUploading}
                 className="btn btn-primary" 
-                style={{ width: '100%', marginTop: '0.5rem' }}
+                style={{ width: '100%', padding: '1rem', fontWeight: 700, fontSize: '1.1rem', borderRadius: '14px', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.75rem', boxShadow: '0 8px 24px rgba(var(--primary-rgb), 0.3)' }}
               >
-                {isUploading ? 'Mengirim...' : 'Kirim Pesanan Sekarang'}
+                {isUploading ? <><Loader2 size={20} className="spin" /> Sedang Memproses...</> : 'Konfirmasi & Kirim Pesanan'}
+              </button>
+
+              <button 
+                onClick={() => setIsSubmitted(false)} 
+                disabled={isUploading}
+                style={{ width: '100%', padding: '0.75rem', background: 'transparent', border: 'none', color: 'var(--text-muted)', fontWeight: 600, fontSize: '0.95rem', cursor: 'pointer', transition: 'color 0.2s' }}
+              >
+                Batal / Kembali
               </button>
             </div>
           )}
-
-        <button onClick={() => { 
-          window.location.reload();
-        }} className="btn btn-secondary" style={{ marginTop: '0.5rem', width: '100%', padding: '0.75rem' }}>
-          Kembali ke Menu Utama
-        </button>
+        </div>
       </div>
     );
   }
@@ -399,221 +388,195 @@ export default function PreOrder() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem', animation: 'fadeIn var(--transition-normal)' }}>
-      <div>
-        <h1 style={{ fontSize: '1.5rem', marginBottom: '0.25rem' }}>Pre-order Menu</h1>
-        <p style={{ margin: '0 0 0.5rem 0', fontWeight: 600, color: 'var(--primary-color)' }}>
+      {/* Elegant Header */}
+      <div style={{ background: 'var(--surface-color)', padding: '1.5rem', borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-sm)', display: 'flex', flexDirection: 'column', gap: '0.5rem', border: '1px solid var(--surface-border)' }}>
+        <h1 style={{ fontSize: '1.75rem', margin: 0, fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.5px' }}>Pre-order Menu</h1>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--primary-color)', fontWeight: 600, fontSize: '0.95rem' }}>
+          <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--primary-color)' }}></div>
           Jadwal Menu: {menuTypeTab === 'ready' ? 'Setiap Hari' : (loadingMenus ? 'Memuat...' : getMenuDate())}
-        </p>
-        <p style={{ margin: 0, fontSize: '0.875rem' }}>Pilih menu makanan Anda. Maksimal 1 per kategori.</p>
+        </div>
+        <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.9rem', color: 'var(--text-muted)' }}>Pilih menu makanan Anda untuk esok hari. Maksimal 1 per kategori.</p>
       </div>
 
       {loadingMenus ? (
-         <div style={{ textAlign: 'center', padding: '2rem' }}>Memuat menu dari database...</div>
+         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '4rem 0', color: 'var(--primary-color)', gap: '1rem' }}>
+           <Loader2 size={32} className="spin" />
+           <span style={{ fontWeight: 500 }}>Menyiapkan menu terbaik...</span>
+         </div>
       ) : (
         <>
-          {/* Tab Switcher / Navbar Sederhana */}
-          <div style={{ display: 'flex', gap: '0.5rem', background: 'var(--surface-color)', padding: '0.25rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--surface-border)', marginBottom: '0.5rem' }}>
+          {/* Refined Tab Switcher */}
+          <div style={{ display: 'flex', background: 'var(--surface-color)', padding: '0.3rem', borderRadius: '100px', border: '1px solid var(--surface-border)', boxShadow: '0 2px 8px rgba(0,0,0,0.04)', margin: '0 auto', maxWidth: '100%' }}>
             <button 
               onClick={() => setMenuTypeTab('preorder')}
               style={{
-                flex: 1,
-                padding: '0.65rem',
-                borderRadius: 'var(--radius-sm)',
-                border: 'none',
+                flex: 1, padding: '0.75rem 0.5rem', borderRadius: '100px', border: 'none',
                 background: menuTypeTab === 'preorder' ? 'var(--primary-color)' : 'transparent',
-                color: menuTypeTab === 'preorder' ? 'white' : 'var(--text-muted)',
-                fontWeight: 600,
-                fontSize: '0.85rem',
-                cursor: 'pointer',
-                transition: 'all 0.2s'
+                color: menuTypeTab === 'preorder' ? '#fff' : 'var(--text-main)',
+                fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer', transition: 'all 0.3s ease',
+                boxShadow: menuTypeTab === 'preorder' ? '0 4px 12px rgba(var(--primary-rgb), 0.3)' : 'none',
+                whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', justifyContent: 'center'
               }}
             >
-              Pre-order (Harian)
+              Harian (Pre-order)
             </button>
             <button 
               onClick={() => setMenuTypeTab('ready')}
               style={{
-                flex: 1,
-                padding: '0.65rem',
-                borderRadius: 'var(--radius-sm)',
-                border: 'none',
+                flex: 1, padding: '0.75rem 0.5rem', borderRadius: '100px', border: 'none',
                 background: menuTypeTab === 'ready' ? 'var(--primary-color)' : 'transparent',
-                color: menuTypeTab === 'ready' ? 'white' : 'var(--text-muted)',
-                fontWeight: 600,
-                fontSize: '0.85rem',
-                cursor: 'pointer',
-                transition: 'all 0.2s'
+                color: menuTypeTab === 'ready' ? '#fff' : 'var(--text-main)',
+                fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer', transition: 'all 0.3s ease',
+                boxShadow: menuTypeTab === 'ready' ? '0 4px 12px rgba(var(--primary-rgb), 0.3)' : 'none',
+                whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', justifyContent: 'center'
               }}
             >
               Menu Ready (Tetap)
             </button>
           </div>
 
-          {menuTypeTab === 'preorder' ? (
-            <>
-              {/* Sarapan Harian */}
-              <section>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                  <h2 style={{ fontSize: '1.25rem', margin: 0 }}>Sarapan</h2>
-                  {selectedBreakfast && <span className="badge badge-success">1 Dipilih</span>}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '2.5rem' }}>
+            {/* Sarapan Section */}
+            <section>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', paddingBottom: '0.5rem', borderBottom: '2px solid var(--surface-color)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                  <div style={{ background: 'rgba(var(--primary-rgb), 0.1)', color: 'var(--primary-color)', padding: '0.5rem', borderRadius: 'var(--radius-sm)' }}>
+                    <Coffee size={20} />
+                  </div>
+                  <h2 style={{ fontSize: '1.35rem', margin: 0, fontWeight: 700 }}>Sarapan</h2>
                 </div>
-                
-                {hasOrderedBreakfast ? (
-                  <div className="glass-panel" style={{ padding: '1.5rem', textAlign: 'center', color: 'var(--success)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
-                    <CheckCircle size={32} />
-                    <p style={{ margin: 0, fontWeight: 600 }}>Anda sudah memesan Sarapan</p>
-                    <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--text-muted)' }}>Silakan cek Riwayat Pesanan Anda.</p>
+                {selectedBreakfast && <span style={{ background: 'rgba(var(--success-rgb), 0.1)', color: 'var(--success)', padding: '0.25rem 0.75rem', borderRadius: 'var(--radius-full)', fontSize: '0.8rem', fontWeight: 600 }}>1 Terpilih</span>}
+              </div>
+              
+              {menuTypeTab === 'preorder' && hasOrderedBreakfast ? (
+                <div style={{ padding: '2rem', textAlign: 'center', background: 'rgba(var(--success-rgb), 0.05)', borderRadius: 'var(--radius-lg)', border: '1px dashed rgba(var(--success-rgb), 0.3)', color: 'var(--success)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
+                  <CheckCircle size={36} />
+                  <div>
+                    <p style={{ margin: '0 0 0.25rem 0', fontWeight: 600, fontSize: '1.1rem' }}>Anda sudah memesan Sarapan</p>
+                    <p style={{ margin: 0, fontSize: '0.85rem', opacity: 0.8 }}>Silakan cek Riwayat Pesanan Anda.</p>
                   </div>
-                ) : menus.breakfast.filter(m => !m.is_everyday).length === 0 ? (
-                  <div className="glass-panel" style={{ padding: '1.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>
-                    <p style={{ margin: 0 }}>Belum ada menu sarapan harian yang tersedia saat ini.</p>
-                  </div>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                    {menus.breakfast.filter(m => !m.is_everyday).map(menu => (
-                      <MenuCard 
-                        key={menu.id} 
-                        menu={menu} 
-                        isSelected={selectedBreakfast === menu.id}
-                        onSelect={() => setSelectedBreakfast(menu.id)}
-                        quantity={breakfastQty}
-                        onQtyChange={setBreakfastQty}
-                        note={breakfastNote}
-                        onNoteChange={setBreakfastNote}
-                      />
-                    ))}
-                  </div>
-                )}
-              </section>
+                </div>
+              ) : menus.breakfast.filter(m => menuTypeTab === 'preorder' ? !m.is_everyday : m.is_everyday).length === 0 ? (
+                <div style={{ padding: '2rem', textAlign: 'center', background: 'var(--surface-color)', borderRadius: 'var(--radius-lg)', color: 'var(--text-muted)', border: '1px dashed var(--surface-border)' }}>
+                  <Inbox size={32} style={{ opacity: 0.5, marginBottom: '0.5rem' }} />
+                  <p style={{ margin: 0 }}>Belum ada menu sarapan yang tersedia di kategori ini.</p>
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  {menus.breakfast.filter(m => menuTypeTab === 'preorder' ? !m.is_everyday : m.is_everyday).map(menu => (
+                    <MenuCard 
+                      key={menu.id} 
+                      menu={menu} 
+                      isSelected={selectedBreakfast === menu.id}
+                      onSelect={() => setSelectedBreakfast(menu.id)}
+                      quantity={breakfastQty}
+                      onQtyChange={(newQty) => {
+                        if (newQty < 1) {
+                          setSelectedBreakfast(null);
+                        } else {
+                          setBreakfastQty(newQty);
+                        }
+                      }}
+                      note={breakfastNote}
+                      onNoteChange={setBreakfastNote}
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
 
-              {/* Makan Siang Harian */}
-              <section style={{ marginTop: '1.5rem' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                  <h2 style={{ fontSize: '1.25rem', margin: 0 }}>Makan Siang</h2>
-                  {selectedLunch && <span className="badge badge-success">1 Dipilih</span>}
+            {/* Makan Siang Section */}
+            <section>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', paddingBottom: '0.5rem', borderBottom: '2px solid var(--surface-color)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                  <div style={{ background: 'rgba(var(--primary-rgb), 0.1)', color: 'var(--primary-color)', padding: '0.5rem', borderRadius: 'var(--radius-sm)' }}>
+                    <Utensils size={20} />
+                  </div>
+                  <h2 style={{ fontSize: '1.35rem', margin: 0, fontWeight: 700 }}>Makan Siang</h2>
                 </div>
-                
-                {hasOrderedLunch ? (
-                  <div className="glass-panel" style={{ padding: '1.5rem', textAlign: 'center', color: 'var(--success)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
-                    <CheckCircle size={32} />
-                    <p style={{ margin: 0, fontWeight: 600 }}>Anda sudah memesan Makan Siang</p>
-                    <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--text-muted)' }}>Silakan cek Riwayat Pesanan Anda.</p>
+                {selectedLunch && <span style={{ background: 'rgba(var(--success-rgb), 0.1)', color: 'var(--success)', padding: '0.25rem 0.75rem', borderRadius: 'var(--radius-full)', fontSize: '0.8rem', fontWeight: 600 }}>1 Terpilih</span>}
+              </div>
+              
+              {menuTypeTab === 'preorder' && hasOrderedLunch ? (
+                <div style={{ padding: '2rem', textAlign: 'center', background: 'rgba(var(--success-rgb), 0.05)', borderRadius: 'var(--radius-lg)', border: '1px dashed rgba(var(--success-rgb), 0.3)', color: 'var(--success)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
+                  <CheckCircle size={36} />
+                  <div>
+                    <p style={{ margin: '0 0 0.25rem 0', fontWeight: 600, fontSize: '1.1rem' }}>Anda sudah memesan Makan Siang</p>
+                    <p style={{ margin: 0, fontSize: '0.85rem', opacity: 0.8 }}>Silakan cek Riwayat Pesanan Anda.</p>
                   </div>
-                ) : menus.lunch.filter(m => !m.is_everyday).length === 0 ? (
-                  <div className="glass-panel" style={{ padding: '1.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>
-                    <p style={{ margin: 0 }}>Belum ada menu makan siang harian yang tersedia saat ini.</p>
-                  </div>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                    {menus.lunch.filter(m => !m.is_everyday).map(menu => (
-                      <MenuCard 
-                        key={menu.id} 
-                        menu={menu} 
-                        isSelected={selectedLunch === menu.id}
-                        onSelect={() => setSelectedLunch(menu.id)}
-                        quantity={lunchQty}
-                        onQtyChange={setLunchQty}
-                        note={lunchNote}
-                        onNoteChange={setLunchNote}
-                      />
-                    ))}
-                  </div>
-                )}
-              </section>
-            </>
-          ) : (
-            <>
-              {/* Sarapan Ready */}
-              <section>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                  <h2 style={{ fontSize: '1.25rem', margin: 0 }}>Sarapan</h2>
-                  {selectedBreakfast && <span className="badge badge-success">1 Dipilih</span>}
                 </div>
-                
-                {menus.breakfast.filter(m => m.is_everyday).length === 0 ? (
-                  <div className="glass-panel" style={{ padding: '1.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>
-                    <p style={{ margin: 0 }}>Belum ada menu sarapan ready yang tersedia saat ini.</p>
-                  </div>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                    {menus.breakfast.filter(m => m.is_everyday).map(menu => (
-                      <MenuCard 
-                        key={menu.id} 
-                        menu={menu} 
-                        isSelected={selectedBreakfast === menu.id}
-                        onSelect={() => setSelectedBreakfast(menu.id)}
-                        quantity={breakfastQty}
-                        onQtyChange={setBreakfastQty}
-                        note={breakfastNote}
-                        onNoteChange={setBreakfastNote}
-                      />
-                    ))}
-                  </div>
-                )}
-              </section>
-
-              {/* Makan Siang Ready */}
-              <section style={{ marginTop: '1.5rem' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                  <h2 style={{ fontSize: '1.25rem', margin: 0 }}>Makan Siang</h2>
-                  {selectedLunch && <span className="badge badge-success">1 Dipilih</span>}
+              ) : menus.lunch.filter(m => menuTypeTab === 'preorder' ? !m.is_everyday : m.is_everyday).length === 0 ? (
+                <div style={{ padding: '2rem', textAlign: 'center', background: 'var(--surface-color)', borderRadius: 'var(--radius-lg)', color: 'var(--text-muted)', border: '1px dashed var(--surface-border)' }}>
+                  <Inbox size={32} style={{ opacity: 0.5, marginBottom: '0.5rem' }} />
+                  <p style={{ margin: 0 }}>Belum ada menu makan siang yang tersedia di kategori ini.</p>
                 </div>
-                
-                {menus.lunch.filter(m => m.is_everyday).length === 0 ? (
-                  <div className="glass-panel" style={{ padding: '1.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>
-                    <p style={{ margin: 0 }}>Belum ada menu makan siang ready yang tersedia saat ini.</p>
-                  </div>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                    {menus.lunch.filter(m => m.is_everyday).map(menu => (
-                      <MenuCard 
-                        key={menu.id} 
-                        menu={menu} 
-                        isSelected={selectedLunch === menu.id}
-                        onSelect={() => setSelectedLunch(menu.id)}
-                        quantity={lunchQty}
-                        onQtyChange={setLunchQty}
-                        note={lunchNote}
-                        onNoteChange={setLunchNote}
-                      />
-                    ))}
-                  </div>
-                )}
-              </section>
-            </>
-          )}
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  {menus.lunch.filter(m => menuTypeTab === 'preorder' ? !m.is_everyday : m.is_everyday).map(menu => (
+                    <MenuCard 
+                      key={menu.id} 
+                      menu={menu} 
+                      isSelected={selectedLunch === menu.id}
+                      onSelect={() => setSelectedLunch(menu.id)}
+                      quantity={lunchQty}
+                      onQtyChange={(newQty) => {
+                        if (newQty < 1) {
+                          setSelectedLunch(null);
+                        } else {
+                          setLunchQty(newQty);
+                        }
+                      }}
+                      note={lunchNote}
+                      onNoteChange={setLunchNote}
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
         </>
       )}
 
-      {(menuTypeTab === 'ready' || !hasOrderedBreakfast || !hasOrderedLunch) && (
+      {/* Premium Sticky Checkout Bar */}
+      {(menuTypeTab === 'ready' || !hasOrderedBreakfast || !hasOrderedLunch) && (selectedBreakfast || selectedLunch) && (
         <div style={{
           position: 'sticky',
-          bottom: '80px',
+          bottom: '90px', /* Ditinggikan agar tidak tertutup bottom navigation */
           left: 0, right: 0,
-          background: 'var(--glass-bg)',
-          backdropFilter: 'var(--glass-blur)',
-          padding: '1rem',
-          borderRadius: 'var(--radius-md)',
-          border: 'var(--glass-border)',
-          boxShadow: 'var(--glass-shadow)',
+          background: 'rgba(var(--surface-rgb), 0.85)',
+          backdropFilter: 'blur(12px)',
+          WebkitBackdropFilter: 'blur(12px)',
+          padding: '1.25rem 1.5rem',
+          borderRadius: 'var(--radius-lg)',
+          border: '1px solid rgba(255,255,255,0.1)',
+          boxShadow: '0 8px 32px rgba(0,0,0,0.15)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          zIndex: 20,
-          marginTop: '1rem'
+          zIndex: 40,
+          animation: 'slideUp 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+          transition: 'all 0.3s ease'
         }}>
-          <div>
-            <p style={{ margin: 0, fontSize: '1rem', fontWeight: 700 }}>{formatPrice(totalPrice)}</p>
-            <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-              {(selectedBreakfast ? breakfastQty : 0) + (selectedLunch ? lunchQty : 0)} Porsi Terpilih
-            </p>
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 500, marginBottom: '0.25rem' }}>
+              Total ({(selectedBreakfast ? breakfastQty : 0) + (selectedLunch ? lunchQty : 0)} Porsi)
+            </span>
+            <span style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--primary-color)', lineHeight: 1 }}>
+              {formatPrice(totalPrice)}
+            </span>
           </div>
           <button 
             className="btn btn-primary"
-            disabled={!selectedBreakfast && !selectedLunch}
+            style={{ 
+              padding: '0.85rem 1.5rem', 
+              fontSize: '1rem', 
+              fontWeight: 600, 
+              borderRadius: 'var(--radius-full)',
+              boxShadow: '0 4px 12px rgba(var(--primary-rgb), 0.3)'
+            }}
             onClick={handleOrder}
           >
-            Lanjut Pembayaran
+            Checkout
           </button>
         </div>
       )}
@@ -622,105 +585,115 @@ export default function PreOrder() {
 }
 
 function MenuCard({ menu, isSelected, onSelect, quantity, onQtyChange, note, onNoteChange }) {
-  const priceFormatted = typeof menu.price === 'number' ? `Rp. ${menu.price.toLocaleString('id-ID')}` : menu.price;
+  const priceFormatted = typeof menu.price === 'number' ? `Rp${menu.price.toLocaleString('id-ID')}` : menu.price;
 
   return (
     <div 
-      className="glass-panel" 
       onClick={onSelect}
       style={{ 
-        padding: '0.75rem', 
+        padding: '1.25rem 0', 
         display: 'flex', 
-        gap: '1rem', 
+        flexDirection: 'column',
         cursor: 'pointer',
-        border: isSelected ? '2px solid var(--primary-color)' : 'var(--glass-border)',
-        background: isSelected ? 'var(--surface-color)' : 'var(--glass-bg)',
-        position: 'relative',
-        transition: 'all 0.2s ease'
+        borderBottom: '1px solid rgba(0,0,0,0.06)',
+        background: isSelected ? 'rgba(var(--primary-rgb), 0.02)' : 'transparent',
+        transition: 'background 0.2s ease',
       }}
     >
-      <div style={{ 
-        width: '80px', 
-        height: '80px', 
-        borderRadius: 'var(--radius-sm)', 
-        overflow: 'hidden', 
-        flexShrink: 0,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: menu.image_url ? 'transparent' : 'rgba(0,0,0,0.03)',
-        border: menu.image_url ? 'none' : '1px dashed var(--surface-border)',
-        boxSizing: 'border-box'
-      }}>
-        {menu.image_url ? (
-          <img src={`${API_URL}${menu.image_url}`} alt={menu.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-        ) : (
-          <ImageIcon size={28} color="var(--text-muted)" style={{ opacity: 0.6 }} />
-        )}
-      </div>
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-        <h4 style={{ fontSize: '1rem', margin: '0 0 0.25rem 0' }}>{menu.name}</h4>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
-          <p style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--primary-color)', margin: 0 }}>
-            {priceFormatted}
-          </p>
-          
-          {isSelected && onQtyChange && (
-            <div 
-              style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'var(--bg-color)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--surface-border)', padding: '0.15rem' }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <button 
-                onClick={() => onQtyChange(Math.max(1, quantity - 1))}
-                style={{ width: '24px', height: '24px', borderRadius: 'var(--radius-sm)', border: 'none', background: 'var(--surface-color)', color: 'var(--text-main)', fontWeight: 'bold', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
-              >
-                -
-              </button>
-              <span style={{ fontSize: '0.875rem', fontWeight: 600, minWidth: '16px', textAlign: 'center' }}>{quantity}</span>
-              <button 
-                onClick={() => onQtyChange(quantity + 1)}
-                style={{ width: '24px', height: '24px', borderRadius: 'var(--radius-sm)', border: 'none', background: 'var(--surface-color)', color: 'var(--text-main)', fontWeight: 'bold', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
-              >
-                +
-              </button>
-            </div>
+      <div style={{ display: 'flex', gap: '1rem', alignItems: 'stretch' }}>
+        <div style={{ 
+          width: '90px', 
+          height: '90px', 
+          borderRadius: '12px', 
+          overflow: 'hidden', 
+          flexShrink: 0,
+          background: menu.image_url ? 'transparent' : 'var(--surface-color)',
+          border: menu.image_url ? 'none' : '1px solid var(--surface-border)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center'
+        }}>
+          {menu.image_url ? (
+            <img src={`${API_URL}${menu.image_url}`} alt={menu.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+          ) : (
+            <ImageIcon size={28} color="var(--text-muted)" style={{ opacity: 0.4 }} />
           )}
         </div>
-        {isSelected && onNoteChange && (
-          <textarea 
-            placeholder="Catatan pesanan (opsional)..."
-            value={note || ''}
-            onChange={(e) => onNoteChange(e.target.value)}
-            onClick={(e) => e.stopPropagation()}
-            style={{ 
-              width: '100%', 
-              marginTop: '0.5rem', 
-              padding: '0.5rem', 
-              borderRadius: 'var(--radius-sm)', 
-              border: '1px solid var(--surface-border)', 
-              background: 'var(--bg-color)',
-              color: 'var(--text-main)', 
-              fontSize: '0.75rem', 
-              resize: 'none', 
-              minHeight: '40px',
-              fontFamily: 'inherit',
-              boxSizing: 'border-box'
-            }}
-          />
-        )}
+        
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+          <div>
+            <h4 style={{ fontSize: '1.05rem', margin: '0 0 0.35rem 0', fontWeight: 500, color: 'var(--text-main)', lineHeight: 1.3 }}>{menu.name}</h4>
+            {menu.stock !== undefined && (
+              <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: 0 }}>
+                {menu.stock} porsi
+              </p>
+            )}
+          </div>
+          
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: '0.5rem' }}>
+            <p style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--primary-color)', margin: 0 }}>
+              {priceFormatted}
+            </p>
+            
+            {!isSelected ? (
+              <button 
+                style={{
+                  width: '28px', height: '28px',
+                  borderRadius: '4px', background: 'var(--primary-color)', color: 'white',
+                  border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  cursor: 'pointer'
+                }}
+              >
+                <span style={{ fontSize: '1.4rem', lineHeight: 1, fontWeight: 'normal', marginTop: '-2px' }}>+</span>
+              </button>
+            ) : (
+              <div 
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <button 
+                  onClick={() => onQtyChange(quantity - 1)}
+                  style={{ width: '28px', height: '28px', borderRadius: '4px', border: '1px solid var(--primary-color)', background: 'transparent', color: 'var(--primary-color)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+                >
+                  <span style={{ fontSize: '1.4rem', lineHeight: 1, fontWeight: 'normal', marginTop: '-3px' }}>-</span>
+                </button>
+                <span style={{ fontSize: '0.95rem', fontWeight: 600, minWidth: '20px', textAlign: 'center', color: 'var(--text-main)' }}>{quantity}</span>
+                <button 
+                  onClick={() => onQtyChange(quantity + 1)}
+                  style={{ width: '28px', height: '28px', borderRadius: '4px', border: 'none', background: 'var(--primary-color)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+                >
+                  <span style={{ fontSize: '1.4rem', lineHeight: 1, fontWeight: 'normal', marginTop: '-2px' }}>+</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
       
-      <div style={{
-        width: '24px', height: '24px',
-        borderRadius: '50%',
-        border: isSelected ? 'none' : '2px solid var(--text-muted)',
-        background: isSelected ? 'var(--primary-color)' : 'transparent',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        color: 'white',
-        alignSelf: 'center'
-      }}>
-        {isSelected && <Check size={16} />}
-      </div>
+      {isSelected && onNoteChange && (
+        <textarea 
+          placeholder="Catatan pesanan (opsional)..."
+          value={note || ''}
+          onChange={(e) => onNoteChange(e.target.value)}
+          onClick={(e) => e.stopPropagation()}
+          style={{ 
+            width: '100%', 
+            marginTop: '1rem', 
+            padding: '0.75rem', 
+            borderRadius: '8px', 
+            border: '1px solid var(--surface-border)', 
+            background: 'var(--bg-color)',
+            color: 'var(--text-main)', 
+            fontSize: '0.85rem', 
+            resize: 'none', 
+            height: '44px',
+            fontFamily: 'inherit',
+            boxSizing: 'border-box',
+            outline: 'none',
+            transition: 'border-color 0.2s'
+          }}
+          onFocus={(e) => e.target.style.borderColor = 'var(--primary-color)'}
+          onBlur={(e) => e.target.style.borderColor = 'var(--surface-border)'}
+        />
+      )}
     </div>
   );
 }
